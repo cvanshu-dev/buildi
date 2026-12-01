@@ -80,7 +80,7 @@ The presence of a database model or API route does not by itself prove that ever
 ### Phase 7 — Campaign and collaboration workflow hardening
 - Verify campaign draft/publish/pause/close transitions and permissions.
 - Complete application review, shortlist, acceptance, rejection and invitation flows.
-- Verify collaboration creation, milestones, deadlines and status transitions.
+- Verify collaboration creation, agreed deadlines and status transitions.
 - Complete deliverable submission versions, attachments, review, revision and approval flows.
 - Ensure both brand and creator dashboards reflect the same lifecycle state.
 
