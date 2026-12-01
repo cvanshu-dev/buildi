@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-type UploadContext = "avatar" | "brand-logo" | "portfolio" | "campaign-cover" | "campaign-brief" | "deliverable";
+type UploadContext = "avatar" | "brand-logo" | "portfolio" | "campaign-cover" | "campaign-brief" | "deliverable" | "chat";
 type Asset = {
   secure_url: string;
   public_id: string;
