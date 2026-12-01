@@ -94,7 +94,9 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
   }
 
   async function activateCollaboration(id: string) {
-    const paymentReference = window.prompt("Enter the verified payment reference (check the payment in your provider dashboard first):");
+    const verified = window.confirm("Have you independently confirmed that the brand's payment was actually received in the payment provider or bank account, for the agreed amount? Do not approve based only on a screenshot or a reference supplied by the brand.");
+    if (!verified) return;
+    const paymentReference = window.prompt("Enter the transaction / bank reference you personally verified:");
     if (!paymentReference?.trim()) return;
     setBusy(id); setMessage("");
     try {
