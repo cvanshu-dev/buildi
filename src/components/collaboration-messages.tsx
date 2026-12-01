@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MediaUploader } from "@/components/media-uploader";
 
 type Message = {
   id: string;
@@ -14,7 +15,7 @@ type Message = {
 export function CollaborationMessages({ collaborationId, disabled = false }: { collaborationId: string; disabled?: boolean }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUserId, setCurrentUserId] = useState("");
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState("");\n  const [attachments, setAttachments] = useState<{ url: string; publicId: string; resourceType: string; bytes: number; fileName: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -53,14 +54,14 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
 
   async function sendMessage() {
     const body = draft.trim();
-    if (!body || sending || disabled) return;
+    if ((!body && attachments.length === 0) || sending || disabled) return;
     setSending(true);
     setError("");
     try {
       const response = await fetch(`/api/collaborations/${collaborationId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body, attachments }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Message could not be sent.");
@@ -94,7 +95,7 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
                   <strong className={`text-xs ${own ? "text-blue-100" : "text-slate-700"}`}>{own ? "You" : message.sender.name}</strong>
                   <time className={`text-[10px] ${own ? "text-blue-100" : "text-slate-400"}`}>{new Date(message.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
                 </div>
-                <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-6 ${own ? "text-white" : "text-slate-700"}`}>{message.body}</p>
+                {message.body && <p className={`mt-2 whitespace-pre-wrap break-words text-sm leading-6 ${own ? "text-white" : "text-slate-700"}`}>{message.body}</p>}\n                {!!message.attachments?.length && <div className="mt-3 space-y-2">{message.attachments.map(file => <a key={file.id} href={file.url} target="_blank" rel="noreferrer" className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs underline ${own ? "bg-white/10 text-white" : "bg-slate-50 text-blue-700"}`}><span aria-hidden="true">↗</span><span className="min-w-0 break-all">{file.fileName}</span><span className="shrink-0 opacity-70">{file.resourceType}</span></a>)}</div>}
                 {own && <p className="mt-1 text-right text-[10px] text-blue-100">{message.readAt ? "Read" : "Sent"}</p>}
               </div>
             </article>
@@ -103,10 +104,14 @@ export function CollaborationMessages({ collaborationId, disabled = false }: { c
         <div ref={bottomRef} />
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-      <div className="mt-4 flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-50">
+      <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-50">
         <label className="sr-only" htmlFor={`message-${collaborationId}`}>Write a message</label>
-        <textarea id={`message-${collaborationId}`} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={3000} disabled={disabled || sending} placeholder={disabled ? "Messaging is closed for this collaboration." : "Write a message… (Enter to send, Shift + Enter for a new line)"} className="min-h-12 max-h-36 w-full flex-1 resize-y border-0 bg-transparent px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 disabled:bg-slate-100" />
-        <button type="button" onClick={() => void sendMessage()} disabled={disabled || sending || !draft.trim()} className="shrink-0 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{sending ? "Sending…" : "Send message"}</button>
+        <textarea id={`message-${collaborationId}`} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={3000} disabled={disabled || sending} placeholder={disabled ? "Messaging is closed for this collaboration." : "Message the brand or creator…"} className="min-h-12 max-h-36 w-full resize-y border-0 bg-transparent px-2 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0 disabled:bg-slate-100" />
+        {!!attachments.length && <div className="flex flex-wrap gap-2">{attachments.map((file,index) => <span key={file.publicId} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-800">{file.fileName} <button type="button" onClick={() => setAttachments(items => items.filter((_,i) => i !== index))} aria-label={`Remove ${file.fileName}`}>×</button></span>)}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="min-w-0 flex-1"><MediaUploader context="chat" collaborationId={collaborationId} accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" maxSizeMb={100} multiple maxFiles={5} onUpload={asset => setAttachments(items => [...items, { url: asset.secure_url, publicId: asset.public_id, resourceType: asset.resource_type, bytes: asset.bytes, fileName: asset.original_filename || "attachment" }])} /></div>
+          <button type="button" onClick={() => void sendMessage()} disabled={disabled || sending || (!draft.trim() && attachments.length === 0)} className="shrink-0 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{sending ? "Sending…" : "Send"}</button>
+        </div>
       </div>
       <p className="mt-2 text-[11px] text-slate-400">Messages are visible only to members of this collaboration. Avoid sharing passwords or payment credentials.</p>
     </section>
