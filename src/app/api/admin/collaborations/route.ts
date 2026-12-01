@@ -24,5 +24,22 @@ export async function GET(request: Request) {
     }),
     prisma.collaboration.count({ where }),
   ]);
-  return NextResponse.json({ items, total, page, pageSize: 20 });
+  const events = items.length ? await prisma.collaborationEvent.findMany({
+    where: { collaborationId: { in: items.map(item => item.id) }, action: { in: ["OFFER_PROPOSED", "OFFER_ACCEPTED", "OFFER_DECLINED", "OFFER_SUPERSEDED"] } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, collaborationId: true, actorId: true, action: true, message: true, metadata: true, createdAt: true },
+  }) : [];
+  const dealEvents = new Map<string, typeof events>();
+  for (const event of events) dealEvents.set(event.collaborationId, [...(dealEvents.get(event.collaborationId) ?? []), event]);
+  const enrichedItems = items.map(item => {
+    const history = dealEvents.get(item.id) ?? [];
+    const proposals = history.filter(event => event.action === "OFFER_PROPOSED");
+    const latestProposal = proposals[proposals.length - 1] ?? null;
+    const accepted = latestProposal ? history.find(event => event.action === "OFFER_ACCEPTED" && (event.metadata as Record<string, unknown> | null)?.proposalId === latestProposal.id) : null;
+    const metadata = latestProposal?.metadata as Record<string, unknown> | null;
+    const acceptedMetadata = accepted?.metadata as Record<string, unknown> | null;
+    const acceptedOffer = (acceptedMetadata?.offer as Record<string, unknown> | undefined) ?? metadata;
+    return { ...item, deal: accepted ? { proposalId: latestProposal?.id, amount: Number(acceptedOffer?.amount ?? item.agreedAmount ?? 0), currency: String(acceptedOffer?.currency ?? "INR"), scope: String(acceptedOffer?.scope ?? ""), deliverables: String(acceptedOffer?.deliverables ?? ""), deadline: acceptedOffer?.deadline ? String(acceptedOffer.deadline) : null, revisions: Number(acceptedOffer?.revisions ?? 0), usageRights: String(acceptedOffer?.usageRights ?? ""), proposedByName: String(metadata?.proposedByName ?? "Participant"), acceptedAt: accepted.createdAt, history: history.map(event => ({ id: event.id, action: event.action, message: event.message, actorId: event.actorId, createdAt: event.createdAt })) } : null };
+  });
+  return NextResponse.json({ items: enrichedItems, total, page, pageSize: 20 });
 }
