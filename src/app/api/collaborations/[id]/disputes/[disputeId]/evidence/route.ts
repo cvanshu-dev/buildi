@@ -26,7 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const input = parsed.data;
   if (input.kind === "URL" && (!input.url || !input.url.startsWith("https://"))) return NextResponse.json({ error: "Evidence links must use HTTPS." }, { status: 400 });
   let content = input.content || null, url = input.url || null;
-  if (["MESSAGE", "DELIVERABLE", "MILESTONE", "FILE"].includes(input.kind)) {
+  if (["MESSAGE", "DELIVERABLE", "FILE"].includes(input.kind)) {
     if (!input.referenceId) return NextResponse.json({ error: "A reference ID is required for this evidence type." }, { status: 400 });
     if (input.kind === "MESSAGE") {
       const row = await prisma.collaborationMessage.findFirst({ where: { id: input.referenceId, collaborationId: id }, select: { body: true } });
