@@ -1,21 +1,27 @@
 import Link from "next/link";
-import { ArrowLeft, LayoutDashboard } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CreatorWorkspaceNav } from "@/components/creator-workspace-nav";
 export function DashboardShell({ title, role, children }: { title: string; role: string; children: React.ReactNode }) {
   const isCreator = role.toUpperCase() === "CREATOR";
-  return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5"><span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-xs font-bold text-white">b.</span><span className="font-bold tracking-tight">buildin</span></Link>
-        <div className="flex items-center gap-3"><span className="hidden rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></div>
+  return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-[68px] max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-black text-white">b.</span><span className="text-lg font-extrabold tracking-tight">buildin<span className="text-blue-600">.</span></span></Link>
+        <div className="flex items-center gap-3"><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></div>
       </div>
     </header>
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      {!isCreator && <Link href="/" className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 transition hover:text-blue-700"><ArrowLeft size={14}/> Back to Buildin</Link>}
-      <div className="mb-6 mt-2 flex items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-blue-700">{role.replaceAll("_"," ")} workspace</p><h1 className="mt-1.5 text-2xl font-bold tracking-[-.04em] sm:text-3xl">{title}</h1></div><div className="hidden size-10 place-items-center rounded-xl bg-white text-blue-700 ring-1 ring-slate-200 sm:grid"><LayoutDashboard size={19}/></div></div>
-      {isCreator && <CreatorWorkspaceNav/>}
-      {children}
-    </main>
+    <div className="mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:py-8">
+      <aside className="min-w-0 lg:border-r lg:border-slate-200 lg:pr-6">
+        <div className="mb-4 hidden lg:block"><p className="text-xs font-semibold uppercase tracking-[.16em] text-blue-600">{role.replaceAll("_"," ")} space</p><h2 className="mt-1 text-lg font-bold tracking-tight">Your workspace</h2></div>
+        {isCreator && <CreatorWorkspaceNav/>}
+        {!isCreator && <nav className="rounded-2xl border border-slate-200 bg-white p-2"><Link href="/dashboard/brand" className="flex items-center gap-3 rounded-xl bg-blue-600 px-3.5 py-3 text-sm font-semibold text-white"><ArrowLeft size={16}/> Brand dashboard</Link></nav>}
+        <div className="mt-8 hidden rounded-2xl border border-slate-200 bg-white p-4 lg:block"><p className="text-sm font-semibold">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-500">Contact Buildin support for help with campaigns and collaborations.</p><a href="mailto:support@buildin.in" className="mt-3 inline-block text-xs font-semibold text-blue-700">Contact support ↗</a></div>
+      </aside>
+      <main className="min-w-0">
+        <div className="mb-6 flex items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-blue-600">{role.replaceAll("_"," ")} workspace</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1></div>{!isCreator&&<Link href="/" className="hidden items-center gap-2 text-xs font-medium text-slate-500 hover:text-blue-700 sm:inline-flex"><ArrowLeft size={14}/> Back to Buildin</Link>}</div>
+        {children}
+      </main>
+    </div>
   </div>;
 }
