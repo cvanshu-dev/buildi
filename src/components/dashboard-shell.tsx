@@ -11,8 +11,8 @@ export function DashboardShell({ title, role, children }: { title: string; role:
         <div className="flex items-center gap-3"><span className="hidden rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 sm:inline-flex">{role.replaceAll("_"," ")}</span><SignOutButton/></div>
       </div>
     </header>
-    <div className={`mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 ${isCreator ? "lg:grid-cols-[76px_minmax(0,1fr)]" : "lg:grid-cols-[232px_minmax(0,1fr)]"} lg:gap-10 lg:px-8 lg:py-8`}>
-      <aside className={isCreator ? "relative z-30 hidden min-h-[calc(100vh-140px)] lg:block" : "min-w-0 lg:border-r lg:border-slate-200 lg:pr-6"}>
+    <div className={`mx-auto grid max-w-[1600px] gap-6 px-4 py-5 sm:px-6 ${isCreator ? "lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-4" : "lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-10"} lg:px-8 lg:py-8`}>
+      <aside className={isCreator ? "relative z-30 hidden h-[calc(100vh-140px)] lg:sticky lg:top-20 lg:block" : "min-w-0 lg:border-r lg:border-slate-200 lg:pr-6"}>
         {!isCreator && <div className="mb-4 hidden lg:block"><p className="text-xs font-semibold uppercase tracking-[.16em] text-blue-600">{role.replaceAll("_"," ")} space</p><h2 className="mt-1 text-lg font-bold tracking-tight">Your workspace</h2></div>}
         {isCreator && <CreatorWorkspaceNav collapsed/>}
         {!isCreator && <nav className="rounded-2xl border border-slate-200 bg-white p-2"><Link href="/dashboard/brand" className="flex items-center gap-3 rounded-xl bg-blue-600 px-3.5 py-3 text-sm font-semibold text-white"><ArrowLeft size={16}/> Brand dashboard</Link></nav>}
