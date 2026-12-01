@@ -64,7 +64,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const collaboration = await getParticipant(id, user.id);
   if (!collaboration) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
-  if (collaboration.status !== "ACTIVE") return NextResponse.json({ error: "Messaging is closed for this collaboration." }, { status: 409 });
+  if (["CANCELLED", "COMPLETED"].includes(collaboration.status)) return NextResponse.json({ error: "Messaging is closed for this collaboration." }, { status: 409 });
 
   const message = await prisma.collaborationMessage.create({
     data: { collaborationId: id, senderId: user.id, body: parsed.data.body },
