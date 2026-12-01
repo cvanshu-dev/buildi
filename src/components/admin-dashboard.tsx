@@ -142,12 +142,21 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     return true;
   });
 
-  return <div className="mt-9">
+  return <div className="mt-6 flex min-h-[calc(100vh-7rem)] gap-4">
+    <aside className="group/adminnav sticky top-20 hidden h-[calc(100vh-6rem)] w-[72px] shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-[width,box-shadow] duration-200 hover:w-[232px] hover:shadow-lg lg:block">
+      <div className="mb-5 flex h-12 items-center justify-center whitespace-nowrap px-2 group-hover/adminnav:justify-start"><span className="text-lg font-black text-slate-950">B<span className="text-blue-600">.</span></span><span className="ml-2 hidden text-sm font-extrabold text-slate-950 group-hover/adminnav:inline">BUILDIN ADMIN</span></div>
+      <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/adminnav:block">Operations</p>
+      <nav aria-label="Admin navigation" className="space-y-1">
+        {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Campaigns":"▤","Applications":"↗","Verifications":"✓","Collaborations":"◇","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t}</span></button>)}
+      </nav>
+      <div className="absolute bottom-3 left-2 right-2 hidden rounded-xl border border-slate-200 p-3 group-hover/adminnav:block"><p className="text-xs font-semibold text-slate-800">Admin console</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{pretty(role)} · Protected operations</p></div>
+    </aside>
+    <main className="min-w-0 flex-1"><div className="min-w-0">
     <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
       <div><p className="text-sm text-slate-600">Signed in as {name}</p><h2 className="mt-1 text-2xl font-semibold">Platform operations</h2><p className="mt-1 text-sm text-slate-500">{pretty(role)} access · protected operational controls</p></div>
       <button onClick={() => void load()} className="rounded-full border border-slate-200 px-4 py-2 text-sm">Refresh data</button>
     </div>
-    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-zinc-950" : "border border-slate-200 text-slate-700"}`}>{t}</button>)}</nav>
+    <nav className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleTabs.map(t => <button key={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === t ? "bg-blue-600 font-semibold text-zinc-950" : "border border-slate-200 text-slate-700"}`}>{t}</button>)}</nav>
     {message && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">{message}</p>}
     {loading && <p className="py-5 text-sm text-slate-500">Loading {tab.toLowerCase()}…</p>}
 
@@ -164,6 +173,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
           ...(canAudit ? [["Open disputes", overview.metrics.pendingDisputes, "Open or under review"] as const, ["Pending review reports", overview.metrics.pendingReviewReports, "Reports awaiting moderation"] as const] : []),
         ].map(([label, value, sub]) => <div key={String(label)} className="rounded-2xl border border-slate-200 p-5"><p className="text-xs text-slate-500">{label}</p><p className="mt-2 text-2xl font-semibold">{value}</p><p className="mt-1 text-xs text-slate-500">{sub}</p></div>)}
       </div>
+      {(overview.collaborationCounts.AWAITING_PAYMENT ?? 0) > 0 && <button onClick={()=>{setTab("Collaborations");setStatus("AWAITING_PAYMENT");setPage(1);}} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-left transition hover:bg-amber-100"><span><span className="block text-sm font-semibold text-amber-950">Payment approvals need attention</span><span className="mt-1 block text-xs text-amber-800">Review accepted deals and verify received payments before creators can start.</span></span><span className="rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-950">{overview.collaborationCounts.AWAITING_PAYMENT} pending →</span></button>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Campaign pipeline"><Counts data={overview.campaignCounts}/></Panel>
         <Panel title="Application pipeline"><Counts data={overview.applicationCounts}/></Panel>
@@ -176,7 +186,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     {tab !== "Overview" && tab !== "Verifications" && <div className="mt-6 flex flex-col gap-2 sm:flex-row">
       <input value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} onKeyDown={e=>{if(e.key==="Enter")void load();}} placeholder="Search records…" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"/>
 
-      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["ACTIVE","COMPLETED","CANCELLED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
+      <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900"><option value="">All statuses</option>{(tab==="Campaigns"?["DRAFT","PUBLISHED","PAUSED","CLOSED"]:tab==="Applications"?["SUBMITTED","SHORTLISTED","ACCEPTED","REJECTED"]:tab==="Collaborations"?["AWAITING_PAYMENT","ACTIVE","COMPLETED","CANCELLED"]:tab==="Audit"?[]:["ACTIVE","SUSPENDED"]).map(x=><option key={x} value={x}>{pretty(x)}</option>)}</select>
       <button onClick={()=>void load()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-zinc-950">Search</button>
     </div>}
 
