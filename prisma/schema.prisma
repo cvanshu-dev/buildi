@@ -285,8 +285,23 @@ model CollaborationMessage {
   createdAt       DateTime @default(now())
   collaboration   Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
   sender          User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachments     CollaborationMessageAttachment[]
   @@index([collaborationId, createdAt])
   @@index([collaborationId, readAt])
+}
+
+
+model CollaborationMessageAttachment {
+  id           String   @id @default(cuid())
+  messageId    String
+  fileName     String   @db.VarChar(180)
+  url          String   @db.Text
+  publicId     String   @unique
+  resourceType String
+  bytes        Int
+  createdAt    DateTime @default(now())
+  message      CollaborationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@index([messageId, createdAt])
 }
 
 model Deliverable {
