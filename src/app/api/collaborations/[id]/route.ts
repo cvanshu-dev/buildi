@@ -24,7 +24,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         orderBy: { createdAt: "asc" },
         include: { submissions: { orderBy: { version: "desc" }, select: { id: true, version: true, assetUrl: true, note: true, createdAt: true, attachments: { select: { id: true, fileName: true, url: true, resourceType: true, bytes: true } } } } },
       },
-      milestones: { orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }] },
       agreement: {
         include: { versions: { orderBy: { version: "desc" }, select: { id: true, version: true, title: true, terms: true, status: true, createdAt: true, acceptedAt: true, brandAcceptedAt: true, brandAcceptedName: true, creatorAcceptedAt: true, creatorAcceptedName: true } } },
       },
@@ -53,7 +52,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       campaign: { select: { title: true, brand: { select: { members: { select: { userId: true } } } } } },
       deliverables: { select: { status: true } },
       agreement: { select: { status: true } },
-      milestones: { select: { status: true } },
     },
   });
   if (!item) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
@@ -66,8 +64,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (action === "START" && item.agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the current agreement before starting." }, { status: 409 });
   if (action === "COMPLETE") {
     const unfinishedDeliverables = item.deliverables.filter(d => d.status !== "APPROVED").length;
-    const unfinishedMilestones = item.milestones.filter(m => m.status !== "COMPLETED").length;
-    if (unfinishedDeliverables || unfinishedMilestones) return NextResponse.json({ error: "Approve all deliverables and complete all milestones first.", unfinishedDeliverables, unfinishedMilestones }, { status: 409 });
+    if (unfinishedDeliverables) return NextResponse.json({ error: "Approve all deliverables before completing this collaboration.", unfinishedDeliverables }, { status: 409 });
   }
   if ((action === "CANCEL" || action === "REOPEN") && !reason?.trim()) return NextResponse.json({ error: "A reason is required." }, { status: 400 });
   const nextStatus = ({ START: "ACTIVE", COMPLETE: "COMPLETED", CANCEL: "CANCELLED", REOPEN: "ACTIVE" } as const)[action];
