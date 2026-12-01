@@ -143,14 +143,14 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
   });
 
   return <div className="mt-6 flex min-h-[calc(100vh-7rem)] gap-4">
-    <aside className="group/adminnav sticky top-20 hidden h-[calc(100vh-6rem)] w-[72px] shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-[width,box-shadow] duration-200 hover:w-[232px] hover:shadow-lg lg:block">
+    <aside className="relative hidden w-[72px] shrink-0 lg:block"><div className="group/adminnav sticky top-20 h-[calc(100vh-6rem)] w-[72px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-[width,box-shadow] duration-200 hover:w-[232px] hover:shadow-lg">
       <div className="mb-5 flex h-12 items-center justify-center whitespace-nowrap px-2 group-hover/adminnav:justify-start"><span className="text-lg font-black text-slate-950">B<span className="text-blue-600">.</span></span><span className="ml-2 hidden text-sm font-extrabold text-slate-950 group-hover/adminnav:inline">BUILDIN ADMIN</span></div>
       <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/adminnav:block">Operations</p>
       <nav aria-label="Admin navigation" className="space-y-1">
         {visibleTabs.map((t) => <button key={t} title={t} aria-label={t} onClick={() => { setTab(t); setPage(1); setStatus(""); setQ(""); }} className={`flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition group-hover/adminnav:justify-start ${tab === t ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><span className="w-5 shrink-0 text-center text-base">{({"Overview":"⌂","Users":"♙","Campaigns":"▤","Applications":"↗","Verifications":"✓","Collaborations":"◇","Audit":"≡"} as Record<string,string>)[t]}</span><span className="hidden whitespace-nowrap group-hover/adminnav:inline">{t}</span></button>)}
       </nav>
       <div className="absolute bottom-3 left-2 right-2 hidden rounded-xl border border-slate-200 p-3 group-hover/adminnav:block"><p className="text-xs font-semibold text-slate-800">Admin console</p><p className="mt-1 text-[11px] leading-5 text-slate-500">{pretty(role)} · Protected operations</p></div>
-    </aside>
+    </div></aside>
     <main className="min-w-0 flex-1"><div className="min-w-0">
     <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
       <div><p className="text-sm text-slate-600">Signed in as {name}</p><h2 className="mt-1 text-2xl font-semibold">Platform operations</h2><p className="mt-1 text-sm text-slate-500">{pretty(role)} access · protected operational controls</p></div>
@@ -242,5 +242,6 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     </div>}
 
     {tab !== "Overview" && tab !== "Verifications" && total > pageSize && <div className="mt-5 flex items-center justify-between text-sm text-slate-600"><span>{total.toLocaleString("en-IN")} records · Page {page} of {Math.ceil(total/pageSize)}</span><div className="flex gap-2"><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Previous</button><button disabled={page>=Math.ceil(total/pageSize)} onClick={()=>setPage(p=>p+1)} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-30">Next</button></div></div>}
+    </div></main>
   </div>;
 }
