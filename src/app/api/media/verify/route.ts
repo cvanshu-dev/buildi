@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     portfolio: ["jpg", "jpeg", "png", "webp", "mp4", "mov"],
     deliverable: ["jpg", "jpeg", "png", "webp", "mp4", "mov", "pdf", "doc", "docx"],
     "campaign-brief": ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv", "jpg", "jpeg", "png", "webp"],
+    chat: ["jpg", "jpeg", "png", "webp", "mp4", "mov", "pdf", "doc", "docx"],
   };
 
   if (context === "avatar" || context === "portfolio") {
@@ -61,11 +62,20 @@ export async function POST(request: Request) {
     } else {
       expectedPrefix = `buildin/brands/${owner.brandId}/${context === "brand-logo" ? "logo" : "campaign-covers"}/`;
     }
-  } else {
+  } else if (context === "deliverable") {
     if (user.role !== "CREATOR" || !collaborationId) return NextResponse.json({ error: "Creator collaboration required." }, { status: 403 });
     const collaboration = await prisma.collaboration.findFirst({ where: { id: collaborationId, status: "ACTIVE", creatorProfile: { userId: user.id } }, select: { id: true } });
     if (!collaboration) return NextResponse.json({ error: "Active collaboration not found." }, { status: 404 });
     expectedPrefix = `buildin/collaborations/${collaboration.id}/deliverables/`;
+    maxBytes = 100 * 1024 * 1024;
+  } else {
+    if (!collaborationId) return NextResponse.json({ error: "Collaboration ID required." }, { status: 400 });
+    const collaboration = await prisma.collaboration.findFirst({
+      where: { id: collaborationId, OR: [{ creatorProfile: { userId: user.id } }, { campaign: { brand: { members: { some: { userId: user.id } } } } }] },
+      select: { id: true, status: true },
+    });
+    if (!collaboration || ["CANCELLED", "COMPLETED"].includes(collaboration.status)) return NextResponse.json({ error: "Collaboration chat is unavailable." }, { status: 404 });
+    expectedPrefix = `buildin/collaborations/${collaboration.id}/chat/`;
     maxBytes = 100 * 1024 * 1024;
   }
 
