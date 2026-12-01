@@ -89,7 +89,7 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
           )}
         </div>
       )}
-      {status === "AWAITING_PAYMENT" && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-950">Both parties accepted the offer</p><p className="mt-1 text-sm text-amber-900">The brand must pay Buildin. Campaign work remains locked until payment is verified and Buildin approves activation.</p></div>}
+      {status === "AWAITING_PAYMENT" && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-950">Both parties accepted the offer</p><p className="mt-1 text-sm text-amber-900">Payment collection is not connected yet. Keep the campaign locked until Buildin enables a payment method, verifies the received funds and approves activation.</p></div>}
       {status === "ACTIVE" && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-800">Payment verified and campaign activated by Buildin.</p>}
       {expanded && canNegotiate && (
         <form className="mt-4 grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void act({ action: "PROPOSE", amount: Number(amount), scope, deliverables, deadline: deadline ? new Date(deadline).toISOString() : null, revisions: Number(revisions), usageRights }, "Offer sent to the other party."); }}>
