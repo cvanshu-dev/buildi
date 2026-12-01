@@ -143,7 +143,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
   });
 
   return <div className="mt-6 flex min-h-[calc(100vh-7rem)] gap-4">
-    <aside className="relative hidden w-[72px] shrink-0 lg:block"><div className="group/adminnav sticky top-20 h-[calc(100vh-6rem)] w-[72px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-[width,box-shadow] duration-200 hover:w-[232px] hover:shadow-lg">
+    <aside className="relative hidden w-[72px] shrink-0 lg:block"><div className="group/adminnav sticky top-20 z-40 h-[calc(100vh-6rem)] w-[72px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-[width,box-shadow] duration-200 hover:w-[232px] hover:shadow-lg">
       <div className="mb-5 flex h-12 items-center justify-center whitespace-nowrap px-2 group-hover/adminnav:justify-start"><span className="text-lg font-black text-slate-950">B<span className="text-blue-600">.</span></span><span className="ml-2 hidden text-sm font-extrabold text-slate-950 group-hover/adminnav:inline">BUILDIN ADMIN</span></div>
       <p className="mb-2 hidden px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 group-hover/adminnav:block">Operations</p>
       <nav aria-label="Admin navigation" className="space-y-1">
@@ -166,7 +166,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
           ["Accounts", overview.metrics.users, `${overview.metrics.brands} brands · ${overview.metrics.creators} creators`],
           ["Pending verification", overview.metrics.pendingVerifications, "Awaiting review"],
           ["Campaigns", Object.values(overview.campaignCounts).reduce((a,b)=>a+b,0), `${overview.campaignCounts.PUBLISHED ?? 0} published`],
-          ["Collaborations", Object.values(overview.collaborationCounts).reduce((a,b)=>a+b,0), `${overview.collaborationCounts.ACTIVE ?? 0} active`],
+          ["Collaborations", Object.values(overview.collaborationCounts).reduce((a,b)=>a+b,0), `${overview.collaborationCounts.ACTIVE ?? 0} active`],\n          ["Awaiting payment", overview.collaborationCounts.AWAITING_PAYMENT ?? 0, "Accepted deals awaiting verification"],
           ["Committed value", money(overview.metrics.committedAmount), "Agreed amounts, not cash received or paid"],
           ["Active accounts", overview.metrics.activeUsers, "Accounts currently enabled"],
           ["Suspended accounts", overview.metrics.suspendedUsers, "Accounts blocked from access"],
