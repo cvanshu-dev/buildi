@@ -51,7 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     where: { collaborationId: id, ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
-    include: { sender: { select: { id: true, name: true } } },
+    include: { sender: { select: { id: true, name: true } }, attachments: true },
   });
   const unreadCount = await prisma.collaborationMessage.count({
     where: { collaborationId: id, senderId: { not: user.id }, readAt: null },
