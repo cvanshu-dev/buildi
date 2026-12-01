@@ -13,8 +13,8 @@ const links = [
 ];
 export function CreatorWorkspaceNav() {
   const pathname = usePathname();
-  return <nav aria-label="Creator workspace" className="flex gap-1 overflow-x-auto lg:sticky lg:top-24 lg:block lg:overflow-visible">
-    <div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">
+  return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
+    <div className="grid w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
       <p className="hidden px-3 pb-2 pt-3 text-[11px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Workspace</p>
       {links.map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
