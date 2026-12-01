@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const schema = z.object({
-  context: z.enum(["avatar", "brand-logo", "portfolio", "campaign-cover", "campaign-brief", "deliverable"]),
+  context: z.enum(["avatar", "brand-logo", "portfolio", "campaign-cover", "campaign-brief", "deliverable", "chat"]),
   publicId: z.string().min(1).max(240),
   resourceType: z.enum(["image", "video", "raw"]),
   collaborationId: z.string().optional(),
