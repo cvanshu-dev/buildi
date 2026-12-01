@@ -93,6 +93,24 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
     finally { setBusy(""); }
   }
 
+  async function activateCollaboration(id: string) {
+    const paymentReference = window.prompt("Enter the verified payment reference (check the payment in your provider dashboard first):");
+    if (!paymentReference?.trim()) return;
+    setBusy(id); setMessage("");
+    try {
+      const response = await fetch(`/api/admin/collaborations/${id}/activate`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentReference: paymentReference.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not activate collaboration.");
+      setMessage("Payment reference recorded and campaign activated.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Activation failed.");
+    } finally { setBusy(""); }
+  }
+
   async function openUserDetails(userId: string) {
     setSelectedUser(null);
     setUserDetailLoading(true);
@@ -172,7 +190,7 @@ export function AdminDashboard({ role, name }: { role: string; name: string }) {
       {v.applicant.role === "CREATOR" && <p className="mt-3 text-sm text-slate-600">Instagram username: {(v.applicant.creatorProfile?.socialAccounts ?? []).find((social:Row) => social.platform === "INSTAGRAM")?.handle ?? "Not provided"}</p>}
       {v.reviewNote&&<p className="mt-2 text-xs text-slate-500">Review note: {v.reviewNote}</p>}{v.status==="PENDING"&&<div className="mt-4 flex gap-2"><ActionButton disabled={!!busy} onClick={()=>{const note=window.prompt("Optional review note:");if(note!==null)void mutate("/api/verification",{id:v.id,decision:"APPROVED",reviewNote:note},"Verification approved.");}}>Approve</ActionButton><ActionButton danger disabled={!!busy} onClick={()=>{const note=window.prompt("Reason for rejection:");if(note!==null)void mutate("/api/verification",{id:v.id,decision:"REJECTED",reviewNote:note},"Verification rejected.");}}>Reject</ActionButton></div>}</article>)}{!items.length&&<Empty>No verification requests.</Empty>}</div>}
 
-    {tab === "Collaborations" && <div className="mt-4 space-y-3">{items.map(c=><article key={c.id} className="rounded-2xl border border-slate-200 p-5"><div className="flex flex-wrap justify-between gap-3"><div className="font-medium">{c.campaign.title}<p className="mt-1 text-xs text-slate-500">{c.campaign.brand.name} · {c.creatorProfile.displayName ?? c.creatorProfile.user.name} · {c._count.deliverables} deliverables · {c._count.messages} messages</p><p className="mt-1 text-xs text-slate-500">{c.campaign.managementMode} · Updated {date(c.updatedAt)}</p></div><div className="text-right"><p className="mb-2 text-sm">{money(c.agreedAmount)}</p><Status value={c.status}/></div></div><div className="mt-3 flex flex-wrap gap-2">{c.deliverables.map((d:Row,i:number)=><span key={i} className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600">{pretty(d.status)}</span>)}</div></article>)}{!items.length&&<Empty>No collaborations match these filters.</Empty>}</div>}
+    {tab === "Collaborations" && <div className="mt-4 space-y-3">{items.map(c=><article key={c.id} className="rounded-2xl border border-slate-200 p-5"><div className="flex flex-wrap justify-between gap-3"><div className="font-medium">{c.campaign.title}<p className="mt-1 text-xs text-slate-500">{c.campaign.brand.name} · {c.creatorProfile.displayName ?? c.creatorProfile.user.name} · {c._count.deliverables} deliverables · {c._count.messages} messages</p><p className="mt-1 text-xs text-slate-500">{c.campaign.managementMode} · Updated {date(c.updatedAt)}</p></div><div className="text-right"><p className="mb-2 text-sm">{money(c.agreedAmount)}</p><Status value={c.status}/>{c.status === "AWAITING_PAYMENT" && <p className="mt-2 text-xs text-amber-700">Payment must be verified before activation.</p>}</div></div><div className="mt-3 flex flex-wrap gap-2">{c.status === "AWAITING_PAYMENT" && ["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"].includes(role) && <ActionButton disabled={!!busy} onClick={() => void activateCollaboration(c.id)}>Verify payment & activate</ActionButton>}{c.deliverables.map((d:Row,i:number)=><span key={i} className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600">{pretty(d.status)}</span>)}</div></article>)}{!items.length&&<Empty>No collaborations match these filters.</Empty>}</div>}
 
     {tab === "Audit" && <div className="mt-4 space-y-2">{items.map(a=><article key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row"><div className="text-sm font-medium">{pretty(a.action)}<p className="mt-1 text-xs text-slate-500">{a.actor?.name ?? "System"} · {a.actor?.email ?? "—"} · {a.entityType} / {a.entityId}</p>{a.metadata&&<p className="mt-1 break-all text-xs text-zinc-600">{JSON.stringify(a.metadata)}</p>}</div><time className="text-xs text-slate-500">{new Date(a.createdAt).toLocaleString("en-IN")}</time></article>)}{!items.length&&<Empty>No audit events recorded.</Empty>}<p className="text-xs text-slate-500">Audit records are append-only; editing and deletion are not exposed.</p></div>}
 
