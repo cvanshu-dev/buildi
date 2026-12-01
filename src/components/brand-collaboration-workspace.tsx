@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CollaborationMessages } from "@/components/collaboration-messages";
 import { CollaborationOffers } from "@/components/collaboration-offers";
 import {useCallback,useEffect,useState} from "react";
+type Message={id:string;body:string;createdAt:string;readAt:string|null;senderId:string;sender:{id:string;name:string};attachments?:{id:string;fileName:string;url:string;resourceType:string;bytes:number}[]};
 type Deliverable={id:string;title:string;description:string|null;assetUrl:string|null;dueAt:string|null;status:string;feedback:string|null;submissionVersion:number;submittedAt:string|null};
 type Collaboration={id:string;status:string;agreedAmount:number|null;campaign:{title:string;brief:string;startDate:string|null;endDate:string|null;brand:{name:string}};creatorProfile:{id:string;displayName:string|null;userId:string};messages:Message[];deliverables:Deliverable[];agreement:{id:string;title:string;terms:string;status:string;currentVersion:number;versions:{id:string;version:number;title:string;terms:string;status:string;createdAt:string;brandAcceptedAt:string|null;brandAcceptedName:string|null;creatorAcceptedAt:string|null;creatorAcceptedName:string|null}[]}|null};
 const input="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-900";
