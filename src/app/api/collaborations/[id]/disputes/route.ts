@@ -20,7 +20,6 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     prisma.collaboration.findUnique({ where: { id }, select: {
       messages: { orderBy: { createdAt: "desc" }, take: 50, select: { id: true, body: true, createdAt: true } },
       deliverables: { select: { id: true, title: true, assetUrl: true, submissions: { orderBy: { createdAt: "desc" }, select: { id: true, version: true, attachments: { select: { id: true, fileName: true, url: true } } } } } },
-      milestones: { select: { id: true, title: true, status: true } },
     } }),
   ]);
   return NextResponse.json({ disputes, evidenceSources: sources });
