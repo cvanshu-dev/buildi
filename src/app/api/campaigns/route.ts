@@ -22,8 +22,8 @@ const schema = z.object({
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role==="CREATOR"){
-  const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:50,select:{id:true,title:true,brief:true,objectives:true,categories:true,platforms:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,brand:{select:{name:true,industry:true,city:true,state:true}}}});
-  return NextResponse.json({campaigns});
+  const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,platforms:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}});
+  return NextResponse.json({campaigns:campaigns.filter(campaign=>campaign._count.applications<campaign.slots)});
  }
  if(user.role!=="BRAND")return NextResponse.json({error:"Forbidden"},{status:403});
  const owner=await prisma.brandMember.findFirst({where:{userId:user.id,title:"Owner"},select:{brandId:true}});
