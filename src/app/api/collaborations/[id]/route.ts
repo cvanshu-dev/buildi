@@ -56,11 +56,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   });
   if (!item) return NextResponse.json({ error: "Collaboration not found." }, { status: 404 });
   const { action, reason } = parsed.data;
-  const can = action === "START" ? item.status === "PENDING_START"
-    : action === "COMPLETE" ? item.status === "ACTIVE"
-    : action === "CANCEL" ? ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE"].includes(item.status)
-    : item.status === "COMPLETED";
-  if (!can) return NextResponse.json({ error: "This action is not available in the current collaboration state." }, { status: 409 });
+  const can = action === "COMPLETE" ? item.status === "ACTIVE"\n    : action === "CANCEL" ? ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE"].includes(item.status)\n    : item.status === "COMPLETED";\n  if (!can) return NextResponse.json({ error: "This action is not available in the current collaboration state." }, { status: 409 });
   if (action === "START" && item.agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the current agreement before starting." }, { status: 409 });
   if (action === "COMPLETE") {
     const unfinishedDeliverables = item.deliverables.filter(d => d.status !== "APPROVED").length;
