@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 type Campaign = {
   id: string; title: string; brief: string; categories: string[]; platforms: string[];
   location: string | null; budgetMin: number | null; budgetMax: number | null;
-  applicationDeadline: string | null; startDate: string | null; endDate: string | null;
+  applicationDeadline: string | null; startDate: string | null; endDate: string | null; slots:number; _count:{applications:number};
   brand: { name: string; industry: string | null; city: string | null; state?: string | null };
 };
 type Application = { campaign: { id: string }; status: string };
@@ -58,7 +58,7 @@ export default function CreatorCampaigns() {
     const pitch = (pitches[id] || "").trim();
     const rateText = rates[id]?.trim() || "";
     if (pitch.length < 20) { setError("Your pitch must contain at least 20 characters."); setBusy(""); return; }
-    if (rateText && (!/^\\d+$/.test(rateText) || Number(rateText) < 0)) { setError("Enter a valid proposed rate in INR."); setBusy(""); return; }
+    if (rateText && (!/^\d+$/.test(rateText) || Number(rateText) < 0)) { setError("Enter a valid proposed rate in INR."); setBusy(""); return; }
     try {
       const response = await fetch("/api/campaigns/" + id + "/applications", {
         method: "POST", headers: { "Content-Type": "application/json" },
