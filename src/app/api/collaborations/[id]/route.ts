@@ -40,7 +40,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (user.role !== "BRAND") return NextResponse.json({ error: "Brand account required." }, { status: 403 });
   const { id } = await context.params;
   const parsed = z.object({
-    action: z.enum(["START", "COMPLETE", "CANCEL", "REOPEN"]),
+    action: z.enum(["COMPLETE", "CANCEL", "REOPEN"]),
     reason: z.string().trim().max(1000).optional(),
   }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid collaboration action." }, { status: 400 });
@@ -58,7 +58,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const { action, reason } = parsed.data;
   const can = action === "START" ? item.status === "PENDING_START"
     : action === "COMPLETE" ? item.status === "ACTIVE"
-    : action === "CANCEL" ? ["PENDING_START", "ACTIVE"].includes(item.status)
+    : action === "CANCEL" ? ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE"].includes(item.status)
     : item.status === "COMPLETED";
   if (!can) return NextResponse.json({ error: "This action is not available in the current collaboration state." }, { status: 409 });
   if (action === "START" && item.agreement?.status !== "EXECUTED") return NextResponse.json({ error: "Both parties must accept the current agreement before starting." }, { status: 409 });
@@ -67,13 +67,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (unfinishedDeliverables) return NextResponse.json({ error: "Approve all deliverables before completing this collaboration.", unfinishedDeliverables }, { status: 409 });
   }
   if ((action === "CANCEL" || action === "REOPEN") && !reason?.trim()) return NextResponse.json({ error: "A reason is required." }, { status: 400 });
-  const nextStatus = ({ START: "ACTIVE", COMPLETE: "COMPLETED", CANCEL: "CANCELLED", REOPEN: "ACTIVE" } as const)[action];
+  const nextStatus = ({ COMPLETE: "COMPLETED", CANCEL: "CANCELLED", REOPEN: "ACTIVE" } as const)[action];
   try {
     const result = await prisma.$transaction(async tx => {
       const update = await tx.collaboration.updateMany({ where: { id, status: item.status }, data: { status: nextStatus } });
       if (update.count !== 1) throw new Error("CONFLICT");
       const recipients = [...new Set([item.creatorProfile.userId, ...item.campaign.brand.members.map(m => m.userId)])].filter(x => x !== user.id);
-      const labels = { START: ["Collaboration started", "The brand started"], COMPLETE: ["Collaboration completed", "The brand completed"], CANCEL: ["Collaboration cancelled", "The brand cancelled"], REOPEN: ["Collaboration reopened", "The brand reopened"] } as const;
+      const labels = { COMPLETE: ["Collaboration completed", "The brand completed"], CANCEL: ["Collaboration cancelled", "The brand cancelled"], REOPEN: ["Collaboration reopened", "The brand reopened"] } as const;
       if (recipients.length) await tx.notification.createMany({ data: recipients.map(userId => ({ userId, type: `COLLABORATION_${action}`, title: labels[action][0], body: `${labels[action][1]} the collaboration for ${item.campaign.title}.${reason ? ` Reason: ${reason}` : ""}`, href: userId === item.creatorProfile.userId ? `/dashboard/creator/collaborations/${id}` : `/dashboard/brand/collaborations/${id}` })) });
       await tx.auditLog.create({ data: { actorId: user.id, action: `COLLABORATION_${action}`, entityType: "Collaboration", entityId: id, metadata: { previousStatus: item.status, nextStatus, reason: reason ?? null } } });
       return tx.collaboration.findUnique({ where: { id }, select: { id: true, status: true, updatedAt: true } });
