@@ -64,7 +64,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (isCreator && action !== "CANCEL") throw new Error("BRAND_ONLY");
       const allowed: Record<string, string[]> = {
         PAUSE: ["ACTIVE"], RESUME: ["ON_HOLD"], COMPLETE: ["ACTIVE"],
-        CANCEL: ["PENDING_START", "ACTIVE", "ON_HOLD"],
+        CANCEL: ["PENDING_START", "NEGOTIATING", "AWAITING_PAYMENT", "ACTIVE", "ON_HOLD"],
       };
       if (!allowed[action].includes(collab.status)) throw new Error("INVALID_TRANSITION");
 
