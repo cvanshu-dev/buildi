@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 type Review = { id: string; rating: number; title: string | null; comment: string; createdAt: string; reviewer: { name: string; role: string } };
 type Evidence = { id: string; kind: string; label: string; content: string | null; url: string | null; submittedBy: { name: string } };
 type Dispute = { id: string; category: string; title: string; description: string; status: string; resolutionNote: string | null; createdAt: string; openedBy: { name: string; role: string }; evidence: Evidence[] };
-type EvidenceSources = { messages: {id:string;body:string}[]; deliverables: {id:string;title:string;submissions:{attachments:{id:string;fileName:string}[]}[]}[]; milestones: {id:string;title:string;status:string}[] };
+type EvidenceSources = { messages: {id:string;body:string}[]; deliverables: {id:string;title:string;submissions:{attachments:{id:string;fileName:string}[]}[]}[] };
 
 const pretty = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, x => x.toUpperCase());
 const field = "w-full rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/35 focus:border-cyan-300/60";
@@ -16,7 +16,7 @@ export function CollaborationTrustPanel({ collaborationId, collaborationStatus, 
   const [ownReview, setOwnReview] = useState<{ id: string; rating: number; comment: string } | null>(null);
   const [canReview, setCanReview] = useState(false);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
-  const [evidenceSources, setEvidenceSources] = useState<EvidenceSources>({messages:[],deliverables:[],milestones:[]});
+  const [evidenceSources, setEvidenceSources] = useState<EvidenceSources>({messages:[],deliverables:[]});
   const [sourceDrafts, setSourceDrafts] = useState<Record<string, string>>({});
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -42,7 +42,7 @@ export function CollaborationTrustPanel({ collaborationId, collaborationStatus, 
       setOwnReview(reviewData.ownReview || null);
       setCanReview(Boolean(reviewData.canReview));
       setDisputes(disputeData.disputes || []);
-      setEvidenceSources(disputeData.evidenceSources || {messages:[],deliverables:[],milestones:[]});
+      setEvidenceSources(disputeData.evidenceSources || {messages:[],deliverables:[]});
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not load collaboration trust details.");
     }
@@ -107,7 +107,7 @@ export function CollaborationTrustPanel({ collaborationId, collaborationStatus, 
         {dispute.evidence.length > 0 && <div className="mt-3 space-y-2 border-t border-white/10 pt-3"><p className="text-xs font-semibold text-white/50">Evidence</p>{dispute.evidence.map(item => <div key={item.id} className="rounded-lg bg-white/[0.04] p-3 text-sm"><p className="font-medium">{item.label}</p>{item.content && <p className="mt-1 whitespace-pre-wrap text-white/60">{item.content}</p>}{item.url && <a href={item.url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-cyan-200 underline">Open evidence link</a>}<p className="mt-1 text-xs text-white/35">Added by {item.submittedBy.name}</p></div>)}</div>}
         {["OPEN", "UNDER_REVIEW"].includes(dispute.status) && <div className="mt-3 space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row"><input className={field} value={evidenceDrafts[dispute.id] || ""} onChange={e => setEvidenceDrafts(old => ({...old, [dispute.id]: e.target.value}))} placeholder="Add a supporting note"/><button type="button" disabled={busy || !(evidenceDrafts[dispute.id] || "").trim()} className={button} onClick={() => void send(`/api/collaborations/${collaborationId}/disputes/${dispute.id}/evidence`, {kind:"NOTE", label:"Additional evidence", content:evidenceDrafts[dispute.id]}, "Evidence added to dispute.")}>Add note</button></div>
-          <div className="flex flex-col gap-2 sm:flex-row"><select className={field} value={sourceDrafts[dispute.id] || ""} onChange={e=>setSourceDrafts(old=>({...old,[dispute.id]:e.target.value}))}><option value="">Attach existing collaboration record…</option>{evidenceSources.messages.map(x=><option key={x.id} value={`MESSAGE:${x.id}`}>Message: {x.body.slice(0,70)}</option>)}{evidenceSources.deliverables.map(x=><option key={x.id} value={`DELIVERABLE:${x.id}`}>Deliverable: {x.title}</option>)}{evidenceSources.deliverables.flatMap(x=>x.submissions.flatMap(s=>s.attachments.map(a=><option key={a.id} value={`FILE:${a.id}`}>File: {a.fileName}</option>)))}{evidenceSources.milestones.map(x=><option key={x.id} value={`MILESTONE:${x.id}`}>Milestone: {x.title} ({pretty(x.status)})</option>)}</select><button type="button" disabled={busy || !sourceDrafts[dispute.id]} className={button} onClick={() => {const [kind,referenceId]=(sourceDrafts[dispute.id]||"").split(":");void send(`/api/collaborations/${collaborationId}/disputes/${dispute.id}/evidence`,{kind,label:`Attached ${pretty(kind||"evidence")}`,referenceId},"Collaboration record attached as evidence.");}}>Attach record</button></div>
+          <div className="flex flex-col gap-2 sm:flex-row"><select className={field} value={sourceDrafts[dispute.id] || ""} onChange={e=>setSourceDrafts(old=>({...old,[dispute.id]:e.target.value}))}><option value="">Attach existing collaboration record…</option>{evidenceSources.messages.map(x=><option key={x.id} value={`MESSAGE:${x.id}`}>Message: {x.body.slice(0,70)}</option>)}{evidenceSources.deliverables.map(x=><option key={x.id} value={`DELIVERABLE:${x.id}`}>Deliverable: {x.title}</option>)}{evidenceSources.deliverables.flatMap(x=>x.submissions.flatMap(s=>s.attachments.map(a=><option key={a.id} value={`FILE:${a.id}`}>File: {a.fileName}</option>)))}</select><button type="button" disabled={busy || !sourceDrafts[dispute.id]} className={button} onClick={() => {const [kind,referenceId]=(sourceDrafts[dispute.id]||"").split(":");void send(`/api/collaborations/${collaborationId}/disputes/${dispute.id}/evidence`,{kind,label:`Attached ${pretty(kind||"evidence")}`,referenceId},"Collaboration record attached as evidence.");}}>Attach record</button></div>
         </div>}
         {dispute.resolutionNote && <p className="mt-3 rounded-lg bg-emerald-300/5 p-3 text-sm text-emerald-100">Admin decision: {dispute.resolutionNote}</p>}
       </article>)}</div>
