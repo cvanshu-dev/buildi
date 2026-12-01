@@ -81,7 +81,7 @@ export function CollaborationOffers({ collaborationId }: { collaborationId: stri
             <div><p className="text-xs text-slate-500">Revisions</p><p className="mt-1 text-slate-800">{String(proposal.revisions ?? 0)}</p></div>
             <div className="sm:col-span-2"><p className="text-xs text-slate-500">Usage rights</p><p className="mt-1 whitespace-pre-wrap text-slate-800">{String(proposal.usageRights || "")}</p></div>
           </div>
-          {!latestAccepted && !latestDeclined && !latestSuperseded && latestProposal?.actorId !== currentUserId && canNegotiate && (
+          {!latestAccepted && !latestDeclined && !latestSuperseded && latestProposal && latestProposal.actorId !== currentUserId && canNegotiate && (
             <div className="mt-4 flex flex-wrap gap-2 border-t border-blue-100 pt-3">
               <button type="button" disabled={busy} onClick={() => void act({ action: "ACCEPT", proposalId: latestProposal.id }, "Offer accepted. The brand payment step is next.")} className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Accept final offer</button>
               <button type="button" disabled={busy} onClick={() => void act({ action: "DECLINE", proposalId: latestProposal.id }, "Offer declined.")} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Decline</button>
