@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const schema = z.object({
-  context: z.enum(["avatar", "brand-logo", "portfolio", "campaign-cover", "campaign-brief", "deliverable"]),
+  context: z.enum(["avatar", "brand-logo", "portfolio", "campaign-cover", "campaign-brief", "deliverable", "chat"]),
   collaborationId: z.string().min(1).optional(),
   campaignId: z.string().min(1).optional(),
 });
@@ -48,11 +48,21 @@ export async function POST(request: Request) {
     } else {
       folder = context === "brand-logo" ? `buildin/brands/${owner.brandId}/logo` : `buildin/brands/${owner.brandId}/campaign-covers`;
     }
-  } else {
+  } else if (context === "deliverable") {
     if (user.role !== "CREATOR" || !collaborationId) return NextResponse.json({ error: "A creator collaboration is required." }, { status: 403 });
     const collaboration = await prisma.collaboration.findFirst({ where: { id: collaborationId, status: "ACTIVE", creatorProfile: { userId: user.id } }, select: { id: true } });
     if (!collaboration) return NextResponse.json({ error: "Active collaboration not found." }, { status: 404 });
     folder = `buildin/collaborations/${collaboration.id}/deliverables`;
+    maxBytes = 100 * 1024 * 1024;
+    allowedFormats = "jpg,jpeg,png,webp,mp4,mov,pdf,doc,docx";
+  } else {
+    if (!collaborationId) return NextResponse.json({ error: "A collaboration is required." }, { status: 400 });
+    const collaboration = await prisma.collaboration.findFirst({
+      where: { id: collaborationId, OR: [{ creatorProfile: { userId: user.id } }, { campaign: { brand: { members: { some: { userId: user.id } } } } }] },
+      select: { id: true, status: true },
+    });
+    if (!collaboration || ["CANCELLED", "COMPLETED"].includes(collaboration.status)) return NextResponse.json({ error: "Collaboration chat is unavailable." }, { status: 404 });
+    folder = `buildin/collaborations/${collaboration.id}/chat`;
     maxBytes = 100 * 1024 * 1024;
     allowedFormats = "jpg,jpeg,png,webp,mp4,mov,pdf,doc,docx";
   }
