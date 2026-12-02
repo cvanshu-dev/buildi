@@ -27,7 +27,7 @@ export function CreatorDashboardWorkspace(){
  async function apply(campaignId:string){
   const pitch=(pitches[campaignId]||"").trim(),rate=(rates[campaignId]||"").trim();
   if(pitch.length<20){setError("Your pitch must contain at least 20 characters.");return;}
-  if(rate&&(!/^\\d+$/.test(rate)||Number(rate)<0)){setError("Enter a valid proposed rate in INR.");return;}
+  if(rate&&(!/^\d+$/.test(rate)||Number(rate)<0)){setError("Enter a valid proposed rate in INR.");return;}
   setBusy(campaignId);setError("");setNotice("");
   try{const response=await fetch("/api/campaigns/"+campaignId+"/applications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pitch,...(rate?{proposedRate:Number(rate)}:{})})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Application failed.");await load();setNotice("Application submitted.");setPitches(v=>({...v,[campaignId]:""}));setRates(v=>({...v,[campaignId]:""}));}
   catch(e){setError(e instanceof Error?e.message:"Application failed.");}finally{setBusy("");}
