@@ -198,6 +198,8 @@ model Campaign {
   objectives     String[]
   categories     String[]
   platforms      String[]
+  deliverables   Json     @default("[]")
+  minimumFollowers Json   @default("{}")
   location       String?
   budgetMin      Int?
   budgetMax      Int?
