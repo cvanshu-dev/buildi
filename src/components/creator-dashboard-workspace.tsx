@@ -2,57 +2,73 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bell, BriefcaseBusiness, CircleUserRound, Compass, FileText, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, BriefcaseBusiness, Compass, FileText, Search, Sparkles } from "lucide-react";
 
-type Overview = {
-  profile: { id:string; displayName:string|null; bio:string|null; city:string|null; state:string|null; isPublic:boolean; categories:string[]; specialties:string[]; portfolioItems:{id:string}[]; socialAccounts:{id:string}[] };
-  applications: {id:string;pitch:string;proposedRate:number|null;status:string;createdAt:string;campaign:{id:string;title:string;status:string;applicationDeadline:string|null;brand:{name:string}}}[];
-  collaborations: {id:string;status:string;agreedAmount:number|null;updatedAt:string;campaign:{id:string;title:string;brand:{name:string}};deliverables:{id:string;status:string;dueAt:string|null}[];agreement:{id:string;title:string;status:string}|null;_count:{messages:number}}[];
-  notifications:{id:string;title:string;body:string;href:string|null;readAt:string|null;createdAt:string}[];
-  unreadNotifications:number;
-  campaignCount:number;
+type Campaign = {
+ id:string; title:string; brief:string; categories:string[]; platforms:string[]; location:string|null;
+ budgetMin:number|null; budgetMax:number|null; slots:number; applicationDeadline:string|null;
+ _count:{applications:number}; brand:{name:string;industry:string|null;city:string|null;state:string|null};
 };
-const money=(n:number|null)=>n==null?"Not agreed":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+type Overview = {
+ profile:{id:string;displayName:string|null;bio:string|null;city:string|null;state:string|null;isPublic:boolean;categories:string[];specialties:string[];portfolioItems:{id:string}[];socialAccounts:{id:string}[]};
+ applications:{id:string;pitch:string;proposedRate:number|null;status:string;createdAt:string;campaign:{id:string;title:string;status:string;applicationDeadline:string|null;brand:{name:string}}}[];
+ collaborations:{id:string;status:string;agreedAmount:number|null;updatedAt:string;campaign:{id:string;title:string;brand:{name:string}};deliverables:{id:string;status:string;dueAt:string|null}[];_count:{messages:number}}[];
+ notifications:{id:string;title:string;body:string;href:string|null;readAt:string|null;createdAt:string}[];
+ unreadNotifications:number;campaignCount:number;
+};
+type HomeTab="all"|"mine";
+type MineTab="applications"|"accepted";
+const money=(n:number|null)=>n==null?"Budget not specified":new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+const statusLabel=(s:string)=>s.toLowerCase().replaceAll("_"," ").replace(/\b\w/g,m=>m.toUpperCase());
 export function CreatorDashboardWorkspace(){
- const [data,setData]=useState<Overview|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
- const load=useCallback(async()=>{try{setError("");const r=await fetch("/api/creator/overview",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load your workspace.");setData(d);}catch(e){setError(e instanceof Error?e.message:"Unable to load your workspace.");}finally{setLoading(false);}},[]);
+ const [data,setData]=useState<Overview|null>(null),[campaigns,setCampaigns]=useState<Campaign[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [tab,setTab]=useState<HomeTab>("all"),[mineTab,setMineTab]=useState<MineTab>("applications"),[query,setQuery]=useState("");
+ const load=useCallback(async()=>{try{setError("");const [overviewResponse,campaignResponse]=await Promise.all([fetch("/api/creator/overview",{cache:"no-store"}),fetch("/api/campaigns",{cache:"no-store"})]);const [d,c]=await Promise.all([overviewResponse.json(),campaignResponse.json()]);if(!overviewResponse.ok)throw new Error(d.error||"Unable to load your workspace.");if(!campaignResponse.ok)throw new Error(c.error||"Unable to load campaigns.");setData(d);setCampaigns(c.campaigns||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load your workspace.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
  const completed=useMemo(()=>data?[Boolean(data.profile.displayName?.trim()),Boolean(data.profile.bio?.trim()),Boolean(data.profile.city?.trim()),Boolean(data.profile.state?.trim()),data.profile.categories.length>0,data.profile.specialties.length>0,data.profile.portfolioItems.length>0,data.profile.socialAccounts.length>0].filter(Boolean).length:0,[data]);
- if(loading)return <div className="animate-pulse space-y-4"><div className="h-28 rounded-2xl bg-slate-200"/><div className="grid gap-3 sm:grid-cols-4"><div className="h-24 rounded-2xl bg-slate-200"/><div className="h-24 rounded-2xl bg-slate-200"/><div className="h-24 rounded-2xl bg-slate-200"/><div className="h-24 rounded-2xl bg-slate-200"/></div></div>;
+ const applications=data?.applications??[];
+ const accepted=data?.collaborations??[];
+ const term=query.trim().toLowerCase();
+ const filteredCampaigns=campaigns.filter(c=>[c.title,c.brief,c.brand.name,c.brand.industry||"",...(c.categories||[]),...(c.platforms||[])].join(" ").toLowerCase().includes(term));
+ if(loading)return <div className="animate-pulse space-y-4"><div className="h-24 rounded-2xl bg-slate-200"/><div className="h-12 rounded-2xl bg-slate-200"/>{[0,1,2].map(i=><div key={i} className="h-48 rounded-2xl bg-slate-200"/>)}</div>;
  if(error)return <section className="rounded-2xl border border-red-200 bg-white p-6"><p className="text-sm text-red-700">{error}</p><button onClick={()=>void load()} className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Try again</button></section>;
  if(!data)return null;
- const pending=data.applications.filter(a=>["SUBMITTED","SHORTLISTED"].includes(a.status));
- const active=data.collaborations.filter(c=>c.status==="ACTIVE");
- const nextAction=active.length?{title:"Keep your collaboration moving",body:`${active[0].campaign.title} is active. Check deliverables, messages and deadlines.`,href:`/dashboard/creator/collaborations/${active[0].id}`,label:"Open workspace"}:pending.length?{title:"Your applications are in review",body:`${pending.length} application${pending.length===1?" is":"s are"} awaiting a brand decision.`,href:"/dashboard/creator/applications",label:"Track applications"}:completed<8?{title:"Finish setting up your creator profile",body:`${completed} of 8 profile essentials completed. A stronger profile gives brands better information to evaluate you.`,href:"/dashboard/creator/profile",label:"Complete profile"}:{title:"Find your next collaboration",body:"Explore active campaigns that match your categories and creative strengths.",href:"/dashboard/creator/campaigns",label:"Explore campaigns"};
- const stats=[{label:"Open campaigns",value:data.campaignCount,icon:Compass,href:"/dashboard/creator/campaigns",hint:"Discover opportunities"},{label:"Applications",value:data.applications.length,icon:FileText,href:"/dashboard/creator/applications",hint:`${pending.length} awaiting decision`},{label:"Active work",value:active.length,icon:BriefcaseBusiness,href:"/dashboard/creator/collaborations",hint:"Manage deliverables"},{label:"Unread updates",value:data.unreadNotifications,icon:Bell,href:"/dashboard/creator/notifications",hint:"View notifications"}];
- return <div className="space-y-6">
-  <section className="flex flex-col justify-between gap-5 rounded-3xl bg-slate-950 px-6 py-7 text-white sm:flex-row sm:items-center sm:px-8">
-   <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-300">Creator workspace</p><h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome back, {data.profile.displayName||"creator"}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">Your work, opportunities and brand conversations — all in one place.</p></div>
-   <Link href="/dashboard/creator/campaigns" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500">Discover campaigns <ArrowRight size={16}/></Link>
+ const tabs:[HomeTab,string,string][]=[["all","All collabs",String(campaigns.length)],["mine","My collabs",String(applications.length+accepted.length)]];
+ return <div className="mx-auto min-w-0 max-w-5xl space-y-5">
+  <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+   <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">Creator home</p><h2 className="mt-1 truncate text-xl font-bold text-slate-950 sm:text-2xl">Your collaboration feed</h2><p className="mt-1 text-sm text-slate-500">Discover opportunities and keep track of your work.</p></div>
+   <Link href="/dashboard/creator/profile" className="shrink-0 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Profile {Math.round(completed/8*100)}%</Link>
   </section>
-  <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-   {stats.map(({label,value,icon:Icon,href,hint})=><Link key={label} href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-sm"><div className="flex items-center justify-between"><span className="text-sm text-slate-500">{label}</span><span className="grid size-9 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon size={17}/></span></div><p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">{value}</p><p className="mt-1 text-xs text-slate-500">{hint}</p></Link>)}
-  </section>
-  <section className="grid gap-5 lg:grid-cols-[1.35fr_.85fr]">
-   <div className="rounded-2xl border border-slate-200 bg-white p-6">
-    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.15em] text-blue-700"><Sparkles size={15}/> Your next step</div>
-    <h3 className="mt-3 text-xl font-semibold text-slate-950">{nextAction.title}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{nextAction.body}</p>
-    <Link href={nextAction.href} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">{nextAction.label}<ArrowRight size={15}/></Link>
+  <div className="sticky top-[68px] z-20 -mx-1 bg-[#f7f8fa]/95 px-1 pb-2 backdrop-blur">
+   <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-white p-1">
+    {tabs.map(([id,label,count])=><button key={id} onClick={()=>setTab(id)} className={"flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold "+(tab===id?"bg-slate-950 text-white":"text-slate-600 hover:bg-slate-50")}>{label}<span className={"rounded-full px-2 py-0.5 text-xs "+(tab===id?"bg-white/15 text-white":"bg-slate-100 text-slate-500")}>{count}</span></button>)}
    </div>
-   <div className="rounded-2xl border border-slate-200 bg-white p-6">
-    <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.15em] text-blue-700">Profile strength</p><h3 className="mt-1 text-lg font-semibold text-slate-950">{Math.round(completed/8*100)}% complete</h3></div><CircleUserRound className="text-slate-400" size={23}/></div>
-    <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{width:(completed/8*100)+"%"}}/></div>
-    <p className="mt-3 text-sm text-slate-600">{completed}/8 essentials complete · {data.profile.isPublic?"Your profile is public":"Your profile is private"}</p>
-    <Link href="/dashboard/creator/profile" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-blue-700">Manage profile <ArrowRight size={14}/></Link>
+  </div>
+  {tab==="all"?<>
+   <div className="flex flex-col gap-3 sm:flex-row">
+    <label className="relative min-w-0 flex-1"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search campaigns, brands, categories…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"/></label>
+    <Link href="/dashboard/creator/campaigns" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">Advanced discover <ArrowRight size={15}/></Link>
    </div>
-  </section>
-  <section className="rounded-2xl border border-slate-200 bg-white p-6">
-   <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.15em] text-blue-700">In progress</p><h3 className="mt-1 text-lg font-semibold text-slate-950">Active collaborations</h3></div><Link href="/dashboard/creator/collaborations" className="text-sm font-semibold text-blue-700">View all <ArrowRight className="inline" size={14}/></Link></div>
-   {active.length===0?<div className="mt-5 rounded-xl border border-dashed border-slate-200 p-6 text-center"><p className="text-sm font-medium text-slate-800">No active collaborations yet</p><p className="mt-1 text-sm text-slate-500">Accepted campaigns will appear here when a brand starts working with you.</p></div>:<div className="mt-4 divide-y divide-slate-100">{active.slice(0,3).map(c=><div key={c.id} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"><div><h4 className="font-semibold text-slate-900">{c.campaign.title}</h4><p className="mt-1 text-sm text-slate-500">{c.campaign.brand.name} · {c.deliverables.filter(d=>d.status==="APPROVED").length}/{c.deliverables.length} deliverables approved · {c._count.messages} messages</p></div><div className="flex items-center gap-3"><span className="text-sm font-medium text-slate-700">{money(c.agreedAmount)}</span><Link href={"/dashboard/creator/collaborations/"+c.id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50">Open</Link></div></div>)}</div>}
-  </section>
-  <section className="rounded-2xl border border-slate-200 bg-white p-6">
-   <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.15em] text-blue-700">Latest activity</p><h3 className="mt-1 text-lg font-semibold text-slate-950">Recent updates</h3></div><Link href="/dashboard/creator/notifications" className="text-sm font-semibold text-blue-700">Inbox <ArrowRight className="inline" size={14}/></Link></div>
-   {data.notifications.length===0?<p className="mt-4 text-sm text-slate-500">You&apos;re all caught up. New messages and campaign updates will appear here.</p>:<div className="mt-3 divide-y divide-slate-100">{data.notifications.slice(0,3).map(n=><div key={n.id} className="flex items-start gap-3 py-3"><span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.readAt?"bg-slate-200":"bg-blue-600"}`}/><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-900">{n.title}</p><p className="mt-1 line-clamp-2 text-sm text-slate-600">{n.body}</p><p className="mt-1 text-xs text-slate-400">{new Date(n.createdAt).toLocaleString("en-IN")}</p></div></div>)}</div>}
+   {filteredCampaigns.length===0?<Empty title={campaigns.length?"No matching campaigns":"No open campaigns yet"} body={campaigns.length?"Try another search term.":"New published campaigns from brands will appear here."}/>:<div className="space-y-4">{filteredCampaigns.map(c=><article key={c.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="p-4 sm:p-6">
+     <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-blue-700">{c.brand.name}{c.brand.industry?" · "+c.brand.industry:""}</p><h3 className="mt-1 break-words text-lg font-bold text-slate-950 sm:text-xl">{c.title}</h3></div><span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{Math.max(0,c.slots-c._count.applications)} spots</span></div>
+     <p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-600">{c.brief}</p>
+     <div className="mt-4 flex flex-wrap gap-2">{c.categories.slice(0,5).map(x=><span key={x} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{x}</span>)}</div>
+     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600"><span className="font-semibold text-slate-900">{money(c.budgetMin)}{c.budgetMax!=null?" – "+money(c.budgetMax):""}</span><span>{c.platforms.join(", ")||"Flexible platforms"}</span><span>{c.location||[c.brand.city,c.brand.state].filter(Boolean).join(", ")||"Remote"}</span></div>
+    </div>
+    <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><p className="text-xs text-slate-500">{c.applicationDeadline?"Apply by "+new Date(c.applicationDeadline).toLocaleDateString("en-IN"):"Open for applications"}</p><Link href="/dashboard/creator/campaigns" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">View & apply <ArrowRight size={15}/></Link></div>
+   </article>)}</div>}
+  </>:<>
+   <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-1">
+    <button onClick={()=>setMineTab("applications")} className={"rounded-lg px-3 py-2.5 text-sm font-semibold "+(mineTab==="applications"?"bg-blue-50 text-blue-700":"text-slate-500")}>My applications <span className="ml-1 text-xs">{applications.length}</span></button>
+    <button onClick={()=>setMineTab("accepted")} className={"rounded-lg px-3 py-2.5 text-sm font-semibold "+(mineTab==="accepted"?"bg-blue-50 text-blue-700":"text-slate-500")}>Accepted collabs <span className="ml-1 text-xs">{accepted.length}</span></button>
+   </div>
+   {mineTab==="applications"?(applications.length===0?<Empty title="No applications yet" body="Apply to campaigns from All collabs. Your application status will show here." actionHref="/dashboard/creator/campaigns" action="Explore campaigns"/>:<div className="space-y-3">{applications.map(a=><article key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-medium text-slate-500">{a.campaign.brand.name}</p><h3 className="mt-1 break-words font-semibold text-slate-950">{a.campaign.title}</h3><p className="mt-2 line-clamp-2 text-sm text-slate-600">{a.pitch}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{statusLabel(a.status)}</span></div><p className="mt-3 text-xs text-slate-400">Applied {new Date(a.createdAt).toLocaleDateString("en-IN")}{a.proposedRate!=null?" · Proposed "+money(a.proposedRate):""}</p></article>)}</div>):(accepted.length===0?<Empty title="No accepted collaborations yet" body="When a brand accepts and your collaboration is created, it will appear here." actionHref="/dashboard/creator/campaigns" action="Find campaigns"/>:<div className="space-y-3">{accepted.map(c=><article key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-medium text-slate-500">{c.campaign.brand.name}</p><h3 className="mt-1 break-words font-semibold text-slate-950">{c.campaign.title}</h3><p className="mt-2 text-sm text-slate-600">{c.deliverables.filter(d=>d.status==="APPROVED").length}/{c.deliverables.length} deliverables approved · {c._count.messages} messages</p></div><span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">{statusLabel(c.status)}</span></div><div className="mt-4 flex items-center justify-between gap-3"><span className="text-sm font-semibold text-slate-900">{money(c.agreedAmount)}</span><Link href={"/dashboard/creator/collaborations/"+c.id} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white">Open workspace <ArrowRight size={15}/></Link></div></article>)}</div>)}
+  </>}
+  <section className="grid gap-3 sm:grid-cols-2">
+   <Link href="/dashboard/creator/applications" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-blue-200"><div className="flex items-center gap-3"><FileText className="text-blue-600"/><div><p className="font-semibold text-slate-900">Applications</p><p className="text-xs text-slate-500">Review your full application history</p></div><ArrowRight className="ml-auto text-slate-400" size={16}/></div></Link>
+   <Link href="/dashboard/creator/notifications" className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-blue-200"><div className="flex items-center gap-3"><Bell className="text-blue-600"/><div><p className="font-semibold text-slate-900">Notifications</p><p className="text-xs text-slate-500">{data.unreadNotifications} unread updates</p></div><ArrowRight className="ml-auto text-slate-400" size={16}/></div></Link>
   </section>
  </div>;
 }
+function Empty({title,body,actionHref,action}:{title:string;body:string;actionHref?:string;action?:string}){return <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center"><p className="font-semibold text-slate-900">{title}</p><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{body}</p>{actionHref&&action&&<Link href={actionHref} className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">{action}</Link>}</div>}
