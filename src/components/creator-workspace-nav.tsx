@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, BriefcaseBusiness, Compass, FileText, LayoutDashboard, Mail, UserRound } from "lucide-react";
+import { Bell, BriefcaseBusiness, LayoutDashboard, Mail, UserRound } from "lucide-react";
 
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
