@@ -10,6 +10,8 @@ const schema = z.object({
  objectives:z.array(z.string().trim().min(2).max(100)).max(10).default([]),
  categories:z.array(z.string().trim().min(1).max(50)).min(1).max(12),
  platforms:z.array(z.string().trim().min(1).max(30)).max(8).default([]),
+ deliverables:z.array(z.string().trim().min(2).max(300)).max(20).default([]),
+ minimumFollowers:z.record(z.string().trim().min(1).max(30),z.number().int().min(0).max(100000000)).default({}),
  location:z.string().trim().max(100).optional().nullable(),
  budgetMin:z.number().int().min(0).optional().nullable(),budgetMax:z.number().int().min(0).optional().nullable(),
  slots:z.number().int().min(1).max(100).default(1),
@@ -22,7 +24,7 @@ const schema = z.object({
 export async function GET(){
  const user=await getCurrentUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  if(user.role==="CREATOR"){
-  const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,platforms:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}});
+  const campaigns=await prisma.campaign.findMany({where:{status:"PUBLISHED",OR:[{applicationDeadline:null},{applicationDeadline:{gte:new Date()}}]},orderBy:{createdAt:"desc"},take:100,select:{id:true,title:true,brief:true,objectives:true,categories:true,platforms:true,deliverables:true,minimumFollowers:true,location:true,budgetMin:true,budgetMax:true,currency:true,slots:true,applicationDeadline:true,startDate:true,endDate:true,_count:{select:{applications:{where:{status:"ACCEPTED"}}}},brand:{select:{name:true,industry:true,city:true,state:true}}}});
   return NextResponse.json({campaigns:campaigns.filter(campaign=>campaign._count.applications<campaign.slots)});
  }
  if(user.role!=="BRAND")return NextResponse.json({error:"Forbidden"},{status:403});
