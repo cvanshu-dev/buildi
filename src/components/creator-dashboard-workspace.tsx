@@ -23,6 +23,15 @@ const statusLabel=(s:string)=>s.toLowerCase().replaceAll("_"," ").replace(/\b\w/
 export function CreatorDashboardWorkspace(){
  const [data,setData]=useState<Overview|null>(null),[campaigns,setCampaigns]=useState<Campaign[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [tab,setTab]=useState<HomeTab>("all"),[mineTab,setMineTab]=useState<MineTab>("applications"),[query,setQuery]=useState("");
+ const [pitches,setPitches]=useState<Record<string,string>>({}),[rates,setRates]=useState<Record<string,string>>({}),[busy,setBusy]=useState(""),[notice,setNotice]=useState("");
+ async function apply(campaignId:string){
+  const pitch=(pitches[campaignId]||"").trim(),rate=(rates[campaignId]||"").trim();
+  if(pitch.length<20){setError("Your pitch must contain at least 20 characters.");return;}
+  if(rate&&(!/^\\d+$/.test(rate)||Number(rate)<0)){setError("Enter a valid proposed rate in INR.");return;}
+  setBusy(campaignId);setError("");setNotice("");
+  try{const response=await fetch("/api/campaigns/"+campaignId+"/applications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pitch,...(rate?{proposedRate:Number(rate)}:{})})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Application failed.");await load();setNotice("Application submitted.");setPitches(v=>({...v,[campaignId]:""}));setRates(v=>({...v,[campaignId]:""}));}
+  catch(e){setError(e instanceof Error?e.message:"Application failed.");}finally{setBusy("");}
+ }
  const load=useCallback(async()=>{try{setError("");const [overviewResponse,campaignResponse]=await Promise.all([fetch("/api/creator/overview",{cache:"no-store"}),fetch("/api/campaigns",{cache:"no-store"})]);const [d,c]=await Promise.all([overviewResponse.json(),campaignResponse.json()]);if(!overviewResponse.ok)throw new Error(d.error||"Unable to load your workspace.");if(!campaignResponse.ok)throw new Error(c.error||"Unable to load campaigns.");setData(d);setCampaigns(c.campaigns||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load your workspace.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);
  const completed=useMemo(()=>data?[Boolean(data.profile.displayName?.trim()),Boolean(data.profile.bio?.trim()),Boolean(data.profile.city?.trim()),Boolean(data.profile.state?.trim()),data.profile.categories.length>0,data.profile.specialties.length>0,data.profile.portfolioItems.length>0,data.profile.socialAccounts.length>0].filter(Boolean).length:0,[data]);
@@ -34,7 +43,7 @@ export function CreatorDashboardWorkspace(){
  if(error)return <section className="rounded-2xl border border-red-200 bg-white p-6"><p className="text-sm text-red-700">{error}</p><button onClick={()=>void load()} className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Try again</button></section>;
  if(!data)return null;
  const tabs:[HomeTab,string,string][]=[["all","All collabs",String(campaigns.length)],["mine","My collabs",String(applications.length+accepted.length)]];
- return <div className="mx-auto min-w-0 max-w-5xl space-y-5">
+ return <div className="mx-auto min-w-0 max-w-5xl space-y-5">{(error||notice)&&<p role="status" className={"rounded-xl border p-3 text-sm "+(error?"border-red-200 bg-red-50 text-red-700":"border-emerald-200 bg-emerald-50 text-emerald-700")}>{error||notice}</p>}
   <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
    <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-blue-700">Creator home</p><h2 className="mt-1 truncate text-xl font-bold text-slate-950 sm:text-2xl">Your collaboration feed</h2><p className="mt-1 text-sm text-slate-500">Discover opportunities and keep track of your work.</p></div>
    <Link href="/dashboard/creator/profile" className="shrink-0 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Profile {Math.round(completed/8*100)}%</Link>
@@ -47,7 +56,7 @@ export function CreatorDashboardWorkspace(){
   {tab==="all"?<>
    <div className="flex flex-col gap-3 sm:flex-row">
     <label className="relative min-w-0 flex-1"><Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search campaigns, brands, categories…" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"/></label>
-    <Link href="/dashboard/creator/campaigns" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">Advanced discover <ArrowRight size={15}/></Link>
+    
    </div>
    {filteredCampaigns.length===0?<Empty title={campaigns.length?"No matching campaigns":"No open campaigns yet"} body={campaigns.length?"Try another search term.":"New published campaigns from brands will appear here."}/>:<div className="space-y-4">{filteredCampaigns.map(c=><article key={c.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div className="p-4 sm:p-6">
@@ -56,7 +65,7 @@ export function CreatorDashboardWorkspace(){
      <div className="mt-4 flex flex-wrap gap-2">{c.categories.slice(0,5).map(x=><span key={x} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{x}</span>)}</div>
      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600"><span className="font-semibold text-slate-900">{money(c.budgetMin)}{c.budgetMax!=null?" – "+money(c.budgetMax):""}</span><span>{c.platforms.join(", ")||"Flexible platforms"}</span><span>{c.location||[c.brand.city,c.brand.state].filter(Boolean).join(", ")||"Remote"}</span></div>
     </div>
-    <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"><p className="text-xs text-slate-500">{c.applicationDeadline?"Apply by "+new Date(c.applicationDeadline).toLocaleDateString("en-IN"):"Open for applications"}</p><Link href="/dashboard/creator/campaigns" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">View & apply <ArrowRight size={15}/></Link></div>
+    <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4 sm:px-6"><p className="text-xs text-slate-500">{c.applicationDeadline?"Apply by "+new Date(c.applicationDeadline).toLocaleDateString("en-IN"):"Open for applications"}</p>{applications.some(a=>a.campaign.id===c.id)?<p className="text-sm font-semibold text-blue-700">You have applied · {statusLabel(applications.find(a=>a.campaign.id===c.id)!.status)}</p>:<><label className="block text-xs font-semibold text-slate-700">Your pitch (minimum 20 characters)<textarea rows={3} maxLength={2000} value={pitches[c.id]||""} onChange={e=>setPitches(v=>({...v,[c.id]:e.target.value}))} placeholder="Why are you a good fit for this campaign?" className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal outline-none focus:border-blue-400"/></label><label className="block text-xs font-semibold text-slate-700">Proposed rate in INR (optional)<input type="number" min="0" step="1" value={rates[c.id]||""} onChange={e=>setRates(v=>({...v,[c.id]:e.target.value}))} placeholder="e.g. 5000" className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal outline-none focus:border-blue-400"/></label><button disabled={busy===c.id} onClick={()=>void apply(c.id)} className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">{busy===c.id?"Submitting…":"Submit application"}</button></>}</div>
    </article>)}</div>}
   </>:<>
    <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-1">
