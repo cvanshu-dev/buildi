@@ -168,6 +168,9 @@ model SocialAccount {
   updatedAt                    DateTime                      @updatedAt
   creatorProfile               CreatorProfile                @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
   source                String   @default("MANUAL")
+  instagramUserId               String?                       @unique
+  instagramAccessTokenEncrypted String?                       @db.Text
+  instagramAccessTokenExpiresAt DateTime?
   @@unique([creatorProfileId, platform])
   @@index([creatorProfileId])
 }

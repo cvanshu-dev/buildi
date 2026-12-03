@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, BriefcaseBusiness, LayoutDashboard, Mail, UserRound } from "lucide-react";
+import { BarChart3, Bell, BriefcaseBusiness, LayoutDashboard, Mail, UserRound } from "lucide-react";
 
 const links = [
   { href: "/dashboard/creator", label: "Home", icon: LayoutDashboard, exact: true },
+  { href: "/dashboard/creator/analytics", label: "Instagram analytics", icon: BarChart3 },
   { href: "/dashboard/creator/collaborations", label: "Collaborations", icon: BriefcaseBusiness },
   { href: "/dashboard/creator/invitations", label: "Invitations", icon: Mail },
   { href: "/dashboard/creator/notifications", label: "Notifications", icon: Bell },
@@ -29,7 +30,7 @@ export function CreatorWorkspaceNav({ collapsed = false }: { collapsed?: boolean
       <div className="absolute bottom-3 left-3 right-3 hidden rounded-xl border border-slate-200 p-3 group-hover/creatornav:block"><p className="text-xs font-semibold text-slate-800">Need a hand?</p><p className="mt-1 text-xs leading-5 text-slate-500">Contact Buildin support.</p><a href="mailto:support@buildin.in" className="mt-2 inline-block text-xs font-semibold text-blue-700">Contact support ↗</a></div>
     </nav>;
   }
-  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/collaborations", "/dashboard/creator/profile"].includes(href));
+  const mobilePrimary = links.filter(({ href }) => ["/dashboard/creator", "/dashboard/creator/analytics", "/dashboard/creator/collaborations", "/dashboard/creator/profile"].includes(href));
   const mobileMore = links.filter(({ href }) => ["/dashboard/creator/invitations", "/dashboard/creator/notifications"].includes(href));
   return <nav aria-label="Creator workspace" className="w-full lg:sticky lg:top-24">
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-lg lg:hidden">

@@ -17,6 +17,13 @@ export async function POST(request:Request) {
   if(!parsed.success) return NextResponse.json({error:parsed.error.issues[0]?.message ?? "Invalid social account."},{status:400});
   const profile=await prisma.creatorProfile.findUnique({where:{userId:user.id},select:{id:true}});
   if(!profile) return NextResponse.json({error:"Creator profile not found."},{status:404});
+  const existing=await prisma.socialAccount.findUnique({
+    where:{creatorProfileId_platform:{creatorProfileId:profile.id,platform:parsed.data.platform}},
+    select:{source:true},
+  });
+  if(parsed.data.platform==="INSTAGRAM"&&existing?.source==="INSTAGRAM_OAUTH") {
+    return NextResponse.json({error:"This Instagram account is connected. Manage it from Instagram analytics."},{status:409});
+  }
   const profileUrl = parsed.data.profileUrl ?? (parsed.data.platform === "INSTAGRAM" ? `https://www.instagram.com/${parsed.data.handle.replace(/^@/,"")}/` : "");
   if (!profileUrl) return NextResponse.json({error:"Profile URL is required for this platform."},{status:400});
   try {

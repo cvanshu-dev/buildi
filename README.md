@@ -17,9 +17,10 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 3. Copy environment template: `cp .env.example .env`.
 4. Configure `DATABASE_URL`, `DIRECT_URL` (the direct, non-pooled PostgreSQL URL for Prisma migrations), `BETTER_AUTH_URL` and a strong `BETTER_AUTH_SECRET`.
 5. Configure Resend using `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `CONTACT_EMAIL`.
-6. Run `npx prisma generate`.
-7. Apply migrations: `npx prisma migrate dev`.
-8. Start: `npm run dev`.
+6. To enable Instagram insights, configure the Meta app values described below.
+7. Run `npx prisma generate`.
+8. Apply migrations: `npx prisma migrate dev`.
+9. Start: `npm run dev`.
 
 ## Useful commands
 - `npm run dev` — development server
@@ -38,6 +39,14 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 - Password reset and verification emails use the Resend HTTP API.
 - Google OAuth is optional and only shown when configured.
 - The Better Auth secret must be a unique, random secret in every deployed environment. Never commit `.env`.
+
+## Instagram insights
+- Configure `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, and `INSTAGRAM_REDIRECT_URI` with the values from Meta for Business Login for Instagram. The redirect URI must exactly match the URI registered in the Meta app.
+- Request the `instagram_business_basic` and `instagram_business_manage_insights` permissions and enable the Instagram API with Instagram Login product for the Meta app.
+- Set `INSTAGRAM_TOKEN_ENCRYPTION_KEY` to a 32-byte base64 key, for example `openssl rand -base64 32`. Keep it private and stable; changing it makes already stored Instagram tokens unreadable.
+- `INSTAGRAM_GRAPH_API_VERSION` is optional and defaults to `v27.0`.
+- Creators connect through `/dashboard/creator/analytics`. Only Instagram professional (Creator or Business) accounts can provide these insights; authorization is handled by Instagram and tokens are encrypted at rest.
+- Analytics are fetched from Meta on page load. Some account and post metrics are only available for certain account types, media types, permissions, and API versions, so unavailable values are identified rather than estimated. Buildin does not scrape Instagram or use Apify.
 
 ## Onboarding
 - `/onboarding` accepts Brand or Creator details.
@@ -94,7 +103,7 @@ The presence of a database model or API route does not by itself prove that ever
 - Complete manual creator/brand verification and reviewer workflows.
 - Add evidence upload and review where needed, with clear status and audit history.
 - Add reporting, blocking, account suspension and appeal workflows.
-- Keep Instagram username entry as a simple social-profile field. Instagram analytics, Apify, scraping and Meta OAuth are deferred and excluded from this release.
+- Instagram Business Login and creator analytics are available through the official Meta API. Avoid scraping or third-party Instagram data providers.
 
 ### Phase 10 — Notifications and operations
 - Verify in-app and email notifications for every key campaign, application, collaboration, agreement and deliverable event.
@@ -117,8 +126,4 @@ The presence of a database model or API route does not by itself prove that ever
 - Refunds, cancellations, disputes, invoices and receipts.
 - Transaction ledger, admin finance dashboard and payment webhooks.
 - Razorpay integration and production payment testing.
-
-### Deferred optional integration — Instagram analytics
-- Reassess only after obtaining a compliant, documented data-access route and legal review.
-- No Apify token, scraper, Instagram OAuth connection or analytics UI is part of the current release.
 
