@@ -39,6 +39,7 @@ type AnalyticsData = {
 type AnalyticsResponse = {
   connected: boolean;
   configured?: boolean;
+  missingConfiguration?: string[];
   error?: string;
 } & Partial<AnalyticsData>;
 
@@ -60,6 +61,7 @@ const connectionMessages: Record<string, string> = {
 export function InstagramAnalyticsWorkspace() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [configured, setConfigured] = useState(true);
+  const [missingConfiguration, setMissingConfiguration] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -73,6 +75,7 @@ export function InstagramAnalyticsWorkspace() {
       const result = (await response.json()) as AnalyticsResponse;
       if (!response.ok) throw new Error(result.error ?? "Unable to load Instagram analytics.");
       setConfigured(result.configured ?? true);
+      setMissingConfiguration(result.missingConfiguration ?? []);
       setData(result.connected ? result as AnalyticsData : null);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to load Instagram analytics.");
@@ -154,7 +157,11 @@ export function InstagramAnalyticsWorkspace() {
             {configured ? (
               <a href="/api/instagram/connect" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">Connect Instagram <ExternalLink size={16} /></a>
             ) : (
-              <p className="mt-6 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Instagram integration is not configured yet. Ask the site administrator to add the Meta app credentials and token encryption key.</p>
+              <div className="mt-6 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p>Instagram integration needs server configuration before it can connect.</p>
+                {missingConfiguration.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{missingConfiguration.map((item) => <li key={item}>{item}</li>)}</ul>}
+                <p className="mt-2">Set these in the server&apos;s .env, restart Next.js, and register the exact redirect URI in Meta.</p>
+              </div>
             )}
             <p className="mt-4 text-xs leading-5 text-slate-500">Instagram Business Login requires an Instagram professional (Creator or Business) account. Personal accounts aren’t supported by Meta’s insights API.</p>
           </div>

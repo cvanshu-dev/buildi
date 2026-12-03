@@ -35,13 +35,56 @@ export function requiredString(value: unknown, name: string): string {
   return value;
 }
 
+export function isInstagramConfigured() {
+  return getInstagramConfigurationStatus().configured;
+}
+
+export function getInstagramConfigurationStatus() {
+  const missing: string[] = [];
+  if (!process.env.INSTAGRAM_APP_ID) missing.push("INSTAGRAM_APP_ID");
+  if (!process.env.INSTAGRAM_APP_SECRET) missing.push("INSTAGRAM_APP_SECRET");
+
+  const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
+  if (!redirectUri) {
+    missing.push("INSTAGRAM_REDIRECT_URI");
+  } else {
+    try {
+      const callbackUrl = new URL(redirectUri);
+      const localHttp =
+        callbackUrl.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(callbackUrl.hostname);
+      if (callbackUrl.protocol !== "https:" && !localHttp) {
+        missing.push("INSTAGRAM_REDIRECT_URI (must use HTTPS outside localhost)");
+      }
+    } catch {
+      missing.push("INSTAGRAM_REDIRECT_URI (must be an absolute URL)");
+    }
+  }
+
+  if (!process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY) {
+    missing.push("INSTAGRAM_TOKEN_ENCRYPTION_KEY");
+  } else {
+    try {
+      getTokenEncryptionKey();
+    } catch {
+      missing.push("INSTAGRAM_TOKEN_ENCRYPTION_KEY (must be 32-byte base64)");
+    }
+  }
+
+  const graphVersion = process.env.INSTAGRAM_GRAPH_API_VERSION;
+  if (graphVersion && !/^v\d+\.\d+$/.test(graphVersion)) {
+    missing.push("INSTAGRAM_GRAPH_API_VERSION (expected a value like v27.0)");
+  }
+
+  return { configured: missing.length === 0, missing };
+}
+
 export function getInstagramConfiguration() {
   const appId = process.env.INSTAGRAM_APP_ID;
   const appSecret = process.env.INSTAGRAM_APP_SECRET;
   const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
-  const encryptionKey = process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY;
 
-  if (!appId || !appSecret || !redirectUri || !encryptionKey) {
+  if (!appId || !appSecret || !redirectUri) {
     throw new InstagramConfigurationError();
   }
 
@@ -54,16 +97,12 @@ export function getInstagramConfiguration() {
   }
   getTokenEncryptionKey();
 
-  return { appId, appSecret, redirectUri };
-}
-
-export function isInstagramConfigured() {
-  try {
-    getInstagramConfiguration();
-    return true;
-  } catch {
-    return false;
+  const graphVersion = process.env.INSTAGRAM_GRAPH_API_VERSION;
+  if (graphVersion && !/^v\d+\.\d+$/.test(graphVersion)) {
+    throw new InstagramConfigurationError();
   }
+
+  return { appId, appSecret, redirectUri };
 }
 
 function getTokenEncryptionKey() {

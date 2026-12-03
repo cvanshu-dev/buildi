@@ -5,8 +5,8 @@ import {
   encryptInstagramToken,
   InstagramApiError,
   InstagramConfigurationError,
+  getInstagramConfigurationStatus,
   instagramGraphGet,
-  isInstagramConfigured,
   isRecord,
   refreshInstagramToken,
 } from "@/lib/instagram";
@@ -215,8 +215,13 @@ export async function GET() {
     !account.instagramAccessTokenEncrypted ||
     !account.instagramAccessTokenExpiresAt
   ) {
+    const configuration = getInstagramConfigurationStatus();
     return NextResponse.json(
-      { connected: false, configured: isInstagramConfigured() },
+      {
+        connected: false,
+        configured: configuration.configured,
+        missingConfiguration: configuration.missing,
+      },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   }
