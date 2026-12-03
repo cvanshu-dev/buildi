@@ -1,7 +1,7 @@
 ALTER TABLE "SocialAccount"
-ADD COLUMN "instagramUserId" TEXT,
-ADD COLUMN "instagramAccessTokenEncrypted" TEXT,
-ADD COLUMN "instagramAccessTokenExpiresAt" TIMESTAMP(3);
+ADD COLUMN IF NOT EXISTS "instagramUserId" TEXT,
+ADD COLUMN IF NOT EXISTS "instagramAccessTokenEncrypted" TEXT,
+ADD COLUMN IF NOT EXISTS "instagramAccessTokenExpiresAt" TIMESTAMP(3);
 
-CREATE UNIQUE INDEX "SocialAccount_instagramUserId_key"
+CREATE UNIQUE INDEX IF NOT EXISTS "SocialAccount_instagramUserId_key"
 ON "SocialAccount"("instagramUserId");
