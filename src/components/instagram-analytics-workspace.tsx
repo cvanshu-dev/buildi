@@ -53,7 +53,7 @@ const connectionMessages: Record<string, string> = {
   access_denied: "Instagram access was cancelled. No account was connected.",
   connection: "Instagram could not complete the connection. Check the Meta app settings, redirect URI and requested permissions.",
   account_in_use: "This Instagram account is already linked to another creator profile.",
-  configuration: "Instagram connection is not configured for this app yet. Ask the site administrator to finish the Meta app setup.",
+  configuration: "Instagram isn’t configured. Set INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_REDIRECT_URI and a valid 32-byte base64 INSTAGRAM_TOKEN_ENCRYPTION_KEY, then register that exact callback URI in Meta.",
   profile: "A creator profile is required before connecting Instagram.",
 };
 

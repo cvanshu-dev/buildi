@@ -6,21 +6,21 @@ import { prisma } from "@/lib/prisma";
 
 const stateCookie = "instagram_oauth_state";
 
-function analyticsUrl(request: Request, error: string) {
-  const url = new URL("/dashboard/creator/analytics", request.url);
-  url.searchParams.set("instagram_error", error);
-  return url;
+function redirectToPath(path: string) {
+  return new NextResponse(null, { status: 303, headers: { Location: path } });
+}
+
+function analyticsPath(error: string) {
+  return `/dashboard/creator/analytics?instagram_error=${encodeURIComponent(error)}`;
 }
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
-    const url = new URL("/sign-in", request.url);
-    url.searchParams.set("redirectTo", "/dashboard/creator/analytics");
-    return NextResponse.redirect(url);
+    return redirectToPath("/sign-in?redirectTo=%2Fdashboard%2Fcreator%2Fanalytics");
   }
   if (user.role !== "CREATOR") {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return redirectToPath("/dashboard");
   }
 
   const profile = await prisma.creatorProfile.findUnique({
@@ -28,14 +28,14 @@ export async function GET(request: Request) {
     select: { id: true },
   });
   if (!profile) {
-    return NextResponse.redirect(analyticsUrl(request, "profile"));
+    return redirectToPath(analyticsPath("profile"));
   }
 
   let configuration: ReturnType<typeof getInstagramConfiguration>;
   try {
     configuration = getInstagramConfiguration();
   } catch {
-    return NextResponse.redirect(analyticsUrl(request, "configuration"));
+    return redirectToPath(analyticsPath("configuration"));
   }
 
   const state = randomBytes(32).toString("hex");

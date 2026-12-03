@@ -16,13 +16,16 @@ import { prisma } from "@/lib/prisma";
 const stateCookie = "instagram_oauth_state";
 
 function redirectToAnalytics(request: Request, result: string) {
-  const url = new URL("/dashboard/creator/analytics", request.url);
+  const url = new URLSearchParams();
   if (result === "connected") {
-    url.searchParams.set("instagram_connected", "1");
+    url.set("instagram_connected", "1");
   } else {
-    url.searchParams.set("instagram_error", result);
+    url.set("instagram_error", result);
   }
-  const response = NextResponse.redirect(url);
+  const response = new NextResponse(null, {
+    status: 303,
+    headers: { Location: `/dashboard/creator/analytics?${url.toString()}` },
+  });
   response.cookies.set(stateCookie, "", {
     httpOnly: true,
     secure: new URL(request.url).protocol === "https:",
@@ -51,7 +54,10 @@ export async function GET(request: Request) {
 
   const user = await getCurrentUser();
   if (!user) {
-    const response = NextResponse.redirect(new URL("/sign-in", request.url));
+    const response = new NextResponse(null, {
+      status: 303,
+      headers: { Location: "/sign-in?redirectTo=%2Fdashboard%2Fcreator%2Fanalytics" },
+    });
     response.cookies.set(stateCookie, "", {
       httpOnly: true,
       secure: currentUrl.protocol === "https:",

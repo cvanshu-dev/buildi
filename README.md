@@ -42,6 +42,7 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 
 ## Instagram insights
 - Configure `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, and `INSTAGRAM_REDIRECT_URI` with the values from Meta for Business Login for Instagram. The redirect URI must exactly match the URI registered in the Meta app.
+- When using a tunnel such as ngrok, set `BETTER_AUTH_URL` to the tunnel's public HTTPS origin and set `INSTAGRAM_REDIRECT_URI` to `https://<your-tunnel-host>/api/instagram/callback`; register that exact URI in Meta. Keep it current if the tunnel hostname changes.
 - Request the `instagram_business_basic` and `instagram_business_manage_insights` permissions and enable the Instagram API with Instagram Login product for the Meta app.
 - Set `INSTAGRAM_TOKEN_ENCRYPTION_KEY` to a 32-byte base64 key, for example `openssl rand -base64 32`. Keep it private and stable; changing it makes already stored Instagram tokens unreadable.
 - `INSTAGRAM_GRAPH_API_VERSION` is optional and defaults to `v27.0`.
