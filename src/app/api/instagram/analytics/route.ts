@@ -181,23 +181,34 @@ export async function GET() {
   });
   if (!profile) return errorResponse("Creator profile not found.", 404);
 
-  const account = await prisma.socialAccount.findUnique({
-    where: {
-      creatorProfileId_platform: {
-        creatorProfileId: profile.id,
-        platform: "INSTAGRAM",
+  let account;
+  try {
+    account = await prisma.socialAccount.findUnique({
+      where: {
+        creatorProfileId_platform: {
+          creatorProfileId: profile.id,
+          platform: "INSTAGRAM",
+        },
       },
-    },
-    select: {
-      id: true,
-      handle: true,
-      followers: true,
-      source: true,
-      instagramUserId: true,
-      instagramAccessTokenEncrypted: true,
-      instagramAccessTokenExpiresAt: true,
-    },
-  });
+      select: {
+        id: true,
+        handle: true,
+        followers: true,
+        source: true,
+        instagramUserId: true,
+        instagramAccessTokenEncrypted: true,
+        instagramAccessTokenExpiresAt: true,
+      },
+    });
+  } catch (error) {
+    if (isRecord(error) && error.code === "P2022") {
+      return errorResponse(
+        "Instagram database migration is pending. Apply the committed migrations with npm run db:deploy, then reload this page.",
+        503,
+      );
+    }
+    throw error;
+  }
   if (
     account?.source !== "INSTAGRAM_OAUTH" ||
     !account.instagramUserId ||

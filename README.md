@@ -48,6 +48,7 @@ Public account types are **BRAND** and **CREATOR**. Modelling, UGC and other dis
 - `INSTAGRAM_GRAPH_API_VERSION` is optional and defaults to `v27.0`.
 - Creators connect through `/dashboard/creator/analytics`. Only Instagram professional (Creator or Business) accounts can provide these insights; authorization is handled by Instagram and tokens are encrypted at rest.
 - Analytics are fetched from Meta on page load. Some account and post metrics are only available for certain account types, media types, permissions, and API versions, so unavailable values are identified rather than estimated. Buildin does not scrape Instagram or use Apify.
+- To apply committed migrations to an existing/shared database, use `npm run db:deploy`; `npm run db:migrate` uses a shadow database and is intended for schema development. Do not reset a database containing user data.
 
 ## Onboarding
 - `/onboarding` accepts Brand or Creator details.
